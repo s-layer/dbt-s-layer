@@ -53,7 +53,8 @@ def engine_python(binary: str) -> str | None:
     The Python interpreter a dbt Core `binary` runs under, or None if it cannot be told.
 
     That is the interpreter in the console script's shebang (as pip and uv write it),
-    else a `python` beside the script, as in a virtualenv's `bin`.
+    else a `python` beside the script, as in a virtualenv's `bin`. A symlinked script (as
+    pipx and `uv tool` install them) is followed to its target's directory first.
     """
     script = Path(binary)
     try:
@@ -65,7 +66,7 @@ def engine_python(binary: str) -> str | None:
         candidate = Path(first[2:].strip().split(" ")[0])
         if candidate.name.startswith("python") and candidate.is_file():
             return str(candidate)
-    sibling = script.parent / "python"
+    sibling = script.resolve().parent / "python"
     return str(sibling) if sibling.is_file() else None
 
 

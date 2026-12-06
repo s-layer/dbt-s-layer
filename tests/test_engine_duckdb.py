@@ -28,7 +28,7 @@ from tests.engines import ENV, engine_python, find_engine
 
 pytestmark = pytest.mark.engine
 
-_PRINT_VERSION = "import duckdb; print(duckdb.__version__)"
+_PRINT_VERSION = "from importlib.metadata import version; print(version('duckdb'))"
 
 
 def test_dbt_core_runs_the_locked_duckdb() -> None:

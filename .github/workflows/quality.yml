@@ -88,7 +88,7 @@ jobs:
       # registry has a semantic_views build for it (tests/test_engine_duckdb.py).
       - name: Install dbt Core engines
         run: |
-          DUCKDB_VERSION="$(uv run --locked python -c 'import duckdb; print(duckdb.__version__)')"
+          DUCKDB_VERSION="$(uv run --locked python -c 'from importlib.metadata import version; print(version("duckdb"))')"
           uv venv --python 3.12 "$RUNNER_TEMP/dbt-core"
           VIRTUAL_ENV="$RUNNER_TEMP/dbt-core" uv pip install \
             dbt-core==1.12.6 dbt-duckdb==1.11.1 dbt-snowflake==1.12.5 \
