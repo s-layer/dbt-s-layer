@@ -1,4 +1,4 @@
-# dbt-s-layer (WIP)
+# dbt-s-layer
 
 dbt semantic-layer features for dbt Core / Fusion users, no dbt Cloud required.
 
@@ -11,7 +11,8 @@ A pre-commit hook keeps generated files in sync with YAML changes automatically.
 
 ## Status
 
-Alpha. Under active development.
+Version 1.0. Releases follow [Semantic Versioning](https://semver.org/), and
+[CHANGELOG.md](https://github.com/s-layer/dbt-s-layer/blob/develop/CHANGELOG.md) lists what each one changes.
 
 ## Quick start
 
@@ -169,7 +170,8 @@ packages:
 Without it, `dbt parse` and `dbt compile` still succeed but `dbt run` fails on the `sem__`
 models, so `generate`, `check` and `doctor` warn when it is missing. `static_analysis='off'`
 stops Fusion from parsing the DDL as a query. The generated models compile on dbt Core 1.12 and
-Fusion 2.0.8; they have not yet been run against a Snowflake account.
+Fusion 2.0.8, and the test project's views, tags included, have been built on a Snowflake
+account with Fusion 2.0.9.
 
 ### Snowflake tags
 
@@ -425,18 +427,19 @@ does the same. Which extension version you get depends on your DuckDB:
 
 | DuckDB | Extension | Notes |
 | ------ | --------- | ----- |
-| 2.0 | 0.16 or 0.17 | Member tags need 0.17. `SUM` over integers returns `HUGEINT` (`BIGINT` before 0.15). |
+| 2.0.1 | 0.21 | `SUM` over integers returns `HUGEINT` (`BIGINT` before 0.15). |
+| 2.0.0 | 0.19 | As for 2.0.1. An extension installed earlier may still be 0.16 to 0.18 until you run `UPDATE EXTENSIONS`; member tags need 0.17. |
 | 1.5.6 | 0.13 | The oldest supported with dbt Core. No member tags. |
 | 1.5.4 (inside dbt Fusion 2.0.8 and 2.0.9) | 0.11 | Best effort. No member tags. Creates every view in the default schema, ignoring `+schema`, so keep `sem__` names unique per database. |
 
-Query a view with `semantic_view('sem__orders', dimensions := [...], metrics := [...])`, or, from
-0.16, `SEMANTIC_VIEW(sem__orders DIMENSIONS ... METRICS ...)`. A metric with a non-additive
+Query a view with `semantic_view('sem__orders', dimensions := [...], metrics := [...])`. From
+0.16 on, `SEMANTIC_VIEW(sem__orders DIMENSIONS ... METRICS ...)` works too. A metric with a non-additive
 dimension cannot be queried together with a `COUNT(DISTINCT)` or percentile metric.
 
 The generated models have been built with `dbt build` on dbt Core 1.12.6 + dbt-duckdb 1.11.1
-(DuckDB 2.0, extension 0.16) and on Fusion 2.0.8 (extension 0.11), and every dimension and metric
-of the test project's views answered on extensions 0.11, 0.13 and 0.16 (with tags off), and on a
-build of 0.17, whose `DESCRIBE` returned every tag as written.
+(DuckDB 2.0.0, extension 0.19) and on Fusion 2.0.8 (extension 0.11). Every dimension and metric
+of the test project's views answers on extensions 0.11 and 0.13 (no tags) and on 0.19 and 0.21,
+where `DESCRIBE` returns every tag as written.
 
 ## Describing what a field means (`s_layer`)
 
@@ -470,7 +473,7 @@ nothing reaches the warehouse. Beyond the vocabulary's own rules:
 - An entity's block is read from the entity's own `config.meta` only. dbt-s-layer merges
   column meta into dimensions, not entities.
 
-## What is left out of semantic and metric views
+## Left out of semantic and metric views
 
 Each of these is skipped with one warning naming it; the rest of the view is still generated.
 
@@ -494,7 +497,7 @@ The `dbt-s-layer` hook regenerates the models when you commit a change to your s
 ```yaml
 repos:
   - repo: https://github.com/s-layer/dbt-s-layer
-    rev: develop  # no release tag yet: pin a commit SHA, and run `pre-commit autoupdate` once tags exist
+    rev: v1.0.0
     hooks:
       - id: dbt-s-layer
 ```
@@ -523,8 +526,8 @@ Only files that hold a `semantic_models:`, `semantic_model:`, `metrics:`, `saved
 
 pre-commit installs dbt-s-layer in its own environment, so it never touches the dbt you run. Your dbt engine still has to be on `PATH` (or named with `--dbt`).
 
-**Speed.** On a project with 100 semantic models and 50 exports (`scripts/make_scale_project.py`), on a 4-core Linux machine, the hook takes 4.0 to 4.4 s after a YAML edit with dbt Fusion 2.0.8, whose `dbt parse` takes 0.7 s. dbt Core's own `dbt parse` takes 5.4 to 6.6 s on the same project (more than half of it is dbt's start-up), so with dbt Core the hook takes 10 to 12 s. Saved queries are rendered in parallel on Linux and macOS (in forked processes, and only while dbt-s-layer runs a single thread); set `DBT_S_LAYER_JOBS=1` to use one process. If a worker process dies (out of memory, say), the run fails with an error that suggests that setting.
+**Speed.** On a generated project with 100 semantic models and 50 exports, on a 4-core Linux machine, the hook takes 4.0 to 4.4 s after a YAML edit with dbt Fusion 2.0.8, whose `dbt parse` takes 0.7 s. dbt Core's own `dbt parse` takes 5.4 to 6.6 s on the same project (more than half of it is dbt's start-up), so with dbt Core the hook takes 10 to 12 s. Saved queries are rendered in parallel on Linux and macOS (in forked processes, and only while dbt-s-layer runs a single thread); set `DBT_S_LAYER_JOBS=1` to use one process. If a worker process dies (out of memory, say), the run fails with an error that suggests that setting.
 
 ## License
 
-Apache-2.0. See [LICENSE](./LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/s-layer/dbt-s-layer/blob/develop/LICENSE).

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+_No unreleased changes yet._
+
+## [1.0.0] - 2026-12-06
+
+The first release. It needs Python 3.11 or later and pins metricflow 0.213.0.
+
 ### Added
 
 - `dbt-s-layer generate` writes a dbt model per `saved_query` export, with SQL rendered by
@@ -49,4 +55,5 @@ All notable changes to this project are documented here. The format follows
 - Cumulative and conversion metrics, metric filters, and some percentile kinds are left out of
   semantic and metric views (see the README).
 
-[Unreleased]: https://github.com/s-layer/dbt-s-layer/commits/develop
+[Unreleased]: https://github.com/s-layer/dbt-s-layer/compare/v1.0.0...develop
+[1.0.0]: https://github.com/s-layer/dbt-s-layer/releases/tag/v1.0.0
