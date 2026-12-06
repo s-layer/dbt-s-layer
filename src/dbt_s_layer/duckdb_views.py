@@ -18,7 +18,7 @@ table alias breaks every query, so aliases are written bare, with `_t` appended
 to a semantic model name DuckDB reserves.
 
 The body is written so that extension 0.11 (the one dbt Fusion's DuckDB loads)
-accepts it as well as 0.13 and later: derived metrics name their inputs bare.
+accepts it as well as 0.14 and later: derived metrics name their inputs bare.
 """
 
 from __future__ import annotations
