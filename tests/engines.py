@@ -5,13 +5,10 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 from dbt_s_layer._doctor import Engine, parse_engine_version
 from tests.conftest import PROJECTS
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 _TIMEOUT = 600
 # No telemetry from the engines under test.
@@ -49,6 +46,28 @@ def find_engine(kind: str, variable: str, adapter: str) -> str | None:
             continue
         return path
     return None
+
+
+def engine_python(binary: str) -> str | None:
+    """
+    The Python interpreter a dbt Core `binary` runs under, or None if it cannot be told.
+
+    That is the interpreter in the console script's shebang (as pip and uv write it),
+    else a `python` beside the script, as in a virtualenv's `bin`. A symlinked script (as
+    pipx and `uv tool` install them) is followed to its target's directory first.
+    """
+    script = Path(binary)
+    try:
+        with script.open("rb") as handle:
+            first = handle.readline().decode(errors="replace").strip()
+    except OSError:
+        return None
+    if first.startswith("#!"):
+        candidate = Path(first[2:].strip().split(" ")[0])
+        if candidate.name.startswith("python") and candidate.is_file():
+            return str(candidate)
+    sibling = script.resolve().parent / "python"
+    return str(sibling) if sibling.is_file() else None
 
 
 def copy_project(project: str, tmp_path: Path) -> Path:

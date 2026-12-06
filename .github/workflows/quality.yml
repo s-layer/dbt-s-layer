@@ -18,10 +18,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v7.6.0
+        uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
@@ -71,10 +71,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v7.6.0
+        uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
@@ -83,11 +83,16 @@ jobs:
       - name: Sync dependencies
         run: uv sync --locked --dev
 
+      # dbt-duckdb leaves duckdb unpinned. Pin it to uv.lock's, so a new DuckDB reaches
+      # these tests only through a uv.lock change, not on release day, before the community
+      # registry has a semantic_views build for it (tests/test_engine_duckdb.py).
       - name: Install dbt Core engines
         run: |
+          DUCKDB_VERSION="$(uv run --locked python -c 'from importlib.metadata import version; print(version("duckdb"))')"
           uv venv --python 3.12 "$RUNNER_TEMP/dbt-core"
           VIRTUAL_ENV="$RUNNER_TEMP/dbt-core" uv pip install \
-            dbt-core==1.12.6 dbt-duckdb==1.11.1 dbt-snowflake==1.12.5
+            dbt-core==1.12.6 dbt-duckdb==1.11.1 dbt-snowflake==1.12.5 \
+            "duckdb==$DUCKDB_VERSION"
           uv venv --python 3.12 "$RUNNER_TEMP/dbt-databricks"
           VIRTUAL_ENV="$RUNNER_TEMP/dbt-databricks" uv pip install \
             dbt-core==1.12.5 dbt-databricks==1.12.7
