@@ -6,7 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-_No unreleased changes yet._
+### Changed
+
+- The README installs the `duckdb_semantic_views` dbt package at its release tag `v0.4.0`
+  (its first release on DuckDB 2.0) instead of at a commit.
 
 ## [1.0.0] - 2026-12-06
 

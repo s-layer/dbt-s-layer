@@ -407,7 +407,7 @@ The package is not on dbt hub yet, so add it from GitHub and run `dbt deps`:
 ```yaml
 packages:
   - git: https://github.com/s-layer/dbt-duckdb-semantic-views.git
-    revision: afd0980e70800f630aae32f40ee41bc0812e75f4
+    revision: v0.4.0
 ```
 
 Without it, `dbt parse` and `dbt compile` still succeed but `dbt run` fails on the `sem__`
