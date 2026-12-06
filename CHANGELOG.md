@@ -6,7 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-_No unreleased changes yet._
+### Changed
+
+- The README installs the `duckdb_semantic_views` dbt package at its release tag `v0.4.0`
+  (its first release on DuckDB 2.0) instead of at a commit.
+
+### Fixed
+
+- The README's DuckDB table said DuckDB 1.5.6 gets extension 0.13. The community repository
+  now installs 0.14 there, and older builds can't be installed from it any more, so 0.14 is
+  the oldest extension tested with dbt Core.
 
 ## [1.0.0] - 2026-12-06
 

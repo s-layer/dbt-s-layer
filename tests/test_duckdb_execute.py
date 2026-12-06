@@ -9,8 +9,8 @@ dimensions together (which joins every table, so an unqualified column shared by
 two tables fails), then each public metric with and without them. A column the
 generator qualifies wrongly passes CREATE and fails only here (07-RESEARCH §4).
 
-The extension that loads depends on the installed duckdb: 0.16 on 2.0, 0.13 on
-1.5.6, 0.11 on 1.5.4 (the DuckDB inside dbt Fusion). CI runs this file on each,
+The extension that loads depends on the installed duckdb: 0.19 on 2.0.0, 0.21 on
+2.0.1, 0.14 on 1.5.6, 0.11 on 1.5.4 (the DuckDB inside dbt Fusion). CI runs this file on each,
 with DBT_S_LAYER_DUCKDB_VERSION naming the duckdb it expects to have installed.
 Without network access the extension cannot be installed and the tests skip,
 unless DBT_S_LAYER_DUCKDB_EXTENSION=required, as in CI. DBT_S_LAYER_DUCKDB_EXTENSION_PATH

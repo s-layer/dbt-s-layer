@@ -407,7 +407,7 @@ The package is not on dbt hub yet, so add it from GitHub and run `dbt deps`:
 ```yaml
 packages:
   - git: https://github.com/s-layer/dbt-duckdb-semantic-views.git
-    revision: afd0980e70800f630aae32f40ee41bc0812e75f4
+    revision: v0.4.0
 ```
 
 Without it, `dbt parse` and `dbt compile` still succeed but `dbt run` fails on the `sem__`
@@ -429,8 +429,11 @@ does the same. Which extension version you get depends on your DuckDB:
 | ------ | --------- | ----- |
 | 2.0.1 | 0.21 | `SUM` over integers returns `HUGEINT` (`BIGINT` before 0.15). |
 | 2.0.0 | 0.19 | As for 2.0.1. An extension installed earlier may still be 0.16 to 0.18 until you run `UPDATE EXTENSIONS`; member tags need 0.17. |
-| 1.5.6 | 0.13 | The oldest supported with dbt Core. No member tags. |
+| 1.5.6 | 0.14 | The oldest supported with dbt Core. No member tags. |
 | 1.5.4 (inside dbt Fusion 2.0.8 and 2.0.9) | 0.11 | Best effort. No member tags. Creates every view in the default schema, ignoring `+schema`, so keep `sem__` names unique per database. |
+
+The community repository installs only its newest build for each DuckDB version, so an older
+extension can't be installed there any more, and the table lists the builds it installs now.
 
 Query a view with `semantic_view('sem__orders', dimensions := [...], metrics := [...])`. From
 0.16 on, `SEMANTIC_VIEW(sem__orders DIMENSIONS ... METRICS ...)` works too. A metric with a non-additive
@@ -438,7 +441,7 @@ dimension cannot be queried together with a `COUNT(DISTINCT)` or percentile metr
 
 The generated models have been built with `dbt build` on dbt Core 1.12.6 + dbt-duckdb 1.11.1
 (DuckDB 2.0.0, extension 0.19) and on Fusion 2.0.8 (extension 0.11). Every dimension and metric
-of the test project's views answers on extensions 0.11 and 0.13 (no tags) and on 0.19 and 0.21,
+of the test project's views answers on extensions 0.11 and 0.14 (no tags) and on 0.19 and 0.21,
 where `DESCRIBE` returns every tag as written.
 
 ## Describing what a field means (`s_layer`)
