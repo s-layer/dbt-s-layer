@@ -1,6 +1,6 @@
 [project]
 name = "dbt-s-layer"
-version = "0.1.0"
+version = "1.0.0"
 description = "dbt Cloud semantic-layer features for dbt Core / Fusion users"
 readme = "README.md"
 license = "Apache-2.0"
@@ -8,6 +8,18 @@ authors = [
     { name = "Anentropic", email = "ego@anentropic.com" }
 ]
 requires-python = ">=3.11"
+keywords = ["dbt", "semantic-layer", "metricflow", "snowflake", "databricks", "duckdb"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Database",
+    "Typing :: Typed",
+]
 dependencies = [
     "typer>=0.26.3",
     "pydantic>=2.7,<3",
@@ -25,6 +37,12 @@ dependencies = [
     "ruamel-yaml>=0.18",
     "s-layer-semantic-formats>=0.2,<0.3",
 ]
+
+[project.urls]
+Homepage = "https://github.com/s-layer/dbt-s-layer"
+Repository = "https://github.com/s-layer/dbt-s-layer"
+Changelog = "https://github.com/s-layer/dbt-s-layer/blob/develop/CHANGELOG.md"
+Issues = "https://github.com/s-layer/dbt-s-layer/issues"
 
 [project.scripts]
 dbt-s-layer = "dbt_s_layer.cli:app"
