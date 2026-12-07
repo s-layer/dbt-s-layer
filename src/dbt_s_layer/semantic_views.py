@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 from metricflow_semantic_interfaces.type_enums.aggregation_type import AggregationType
+from metricflow_semantic_interfaces.type_enums.dimension_type import DimensionType
 from metricflow_semantic_interfaces.type_enums.entity_type import EntityType
 from metricflow_semantic_interfaces.type_enums.metric_type import MetricType
 
@@ -80,6 +81,9 @@ class TableSpec:
     primary_key: str | None = None
     unique_keys: tuple[str, ...] = ()
     comment: str | None = None
+    # The relation dbt resolved at parse time (`relation_name` in semantic_manifest.json),
+    # for outputs that name the table itself rather than through `ref()`.
+    relation: str | None = None
 
 
 @dataclass(frozen=True)
@@ -109,6 +113,8 @@ class DimensionSpec:
     s_layer: SemanticFormat | None = None
     # True when the dimension is an entity, so errors name it as one.
     entity: bool = False
+    # True for a time dimension.
+    time: bool = False
 
 
 @dataclass(frozen=True)
@@ -602,6 +608,7 @@ class _Builder:
                     primary_key=primary,
                     unique_keys=tuple(unique),
                     comment=_description(sm.description),
+                    relation=sm.node_relation.relation_name,
                 )
             )
             taken = {d.name for d in sm.dimensions}
@@ -615,6 +622,7 @@ class _Builder:
                     _description(d.description),
                     _label(d.label, d.name),
                     self.blocks.dimensions.get((alias, d.name)),
+                    time=d.type == DimensionType.TIME,
                 )
                 for d in sm.dimensions
             ]
@@ -720,6 +728,21 @@ def _has_s_layer(view: SemanticViewSpec) -> bool:
     return any(member.s_layer is not None for member in members)
 
 
+def view_renderer(adapter: str) -> Callable[[SemanticViewSpec], RenderedView] | None:
+    """Return the function that renders `adapter`'s semantic view body; None if it has none yet."""
+    from dbt_s_layer import databricks, duckdb_views, snowflake
+
+    def render_snowflake(spec: SemanticViewSpec) -> RenderedView:
+        return RenderedView(body=snowflake.render_snowflake(spec))
+
+    renderers: dict[str, Callable[[SemanticViewSpec], RenderedView]] = {
+        "snowflake": render_snowflake,
+        "databricks": databricks.render_databricks,
+        "duckdb": duckdb_views.render_duckdb,
+    }
+    return renderers.get(adapter)
+
+
 def render_semantic_views(project: SemanticProject, *, adapter: str) -> SemanticViewResult:
     """
     Render a semantic view model per semantic model for `adapter`, or warn it has none yet.
@@ -732,16 +755,8 @@ def render_semantic_views(project: SemanticProject, *, adapter: str) -> Semantic
     if not project.semantic_manifest.semantic_models:
         return SemanticViewResult(models=(), warnings=())
 
-    def render_snowflake(spec: SemanticViewSpec) -> RenderedView:
-        return RenderedView(body=snowflake.render_snowflake(spec))
-
-    renderers: dict[str, Callable[[SemanticViewSpec], RenderedView]] = {
-        "snowflake": render_snowflake,
-        "databricks": databricks.render_databricks,
-        "duckdb": duckdb_views.render_duckdb,
-    }
     comment_prefix = "#" if adapter == "databricks" else "--"
-    render = renderers.get(adapter)
+    render = view_renderer(adapter)
     if render is None:
         return SemanticViewResult(
             models=(),
