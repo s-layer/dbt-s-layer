@@ -728,6 +728,21 @@ def _has_s_layer(view: SemanticViewSpec) -> bool:
     return any(member.s_layer is not None for member in members)
 
 
+def view_renderer(adapter: str) -> Callable[[SemanticViewSpec], RenderedView] | None:
+    """Return the function that renders `adapter`'s semantic view body; None if it has none yet."""
+    from dbt_s_layer import databricks, duckdb_views, snowflake
+
+    def render_snowflake(spec: SemanticViewSpec) -> RenderedView:
+        return RenderedView(body=snowflake.render_snowflake(spec))
+
+    renderers: dict[str, Callable[[SemanticViewSpec], RenderedView]] = {
+        "snowflake": render_snowflake,
+        "databricks": databricks.render_databricks,
+        "duckdb": duckdb_views.render_duckdb,
+    }
+    return renderers.get(adapter)
+
+
 def render_semantic_views(project: SemanticProject, *, adapter: str) -> SemanticViewResult:
     """
     Render a semantic view model per semantic model for `adapter`, or warn it has none yet.
@@ -740,16 +755,8 @@ def render_semantic_views(project: SemanticProject, *, adapter: str) -> Semantic
     if not project.semantic_manifest.semantic_models:
         return SemanticViewResult(models=(), warnings=())
 
-    def render_snowflake(spec: SemanticViewSpec) -> RenderedView:
-        return RenderedView(body=snowflake.render_snowflake(spec))
-
-    renderers: dict[str, Callable[[SemanticViewSpec], RenderedView]] = {
-        "snowflake": render_snowflake,
-        "databricks": databricks.render_databricks,
-        "duckdb": duckdb_views.render_duckdb,
-    }
     comment_prefix = "#" if adapter == "databricks" else "--"
-    render = renderers.get(adapter)
+    render = view_renderer(adapter)
     if render is None:
         return SemanticViewResult(
             models=(),

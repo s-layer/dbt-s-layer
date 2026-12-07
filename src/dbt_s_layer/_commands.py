@@ -1,9 +1,10 @@
 """
-The `generate` and `check` commands (CLI-01, CLI-02, CLI-04).
+The `generate`, `check` and `export-ossie` commands (CLI-01, CLI-02, CLI-04).
 
-Both load the project through `check_artifacts` (CLI-05), pick the SQL dialect,
-render every generated file in memory, and then either write it (`generate`) or
-compare it with the output directory (`check`).
+Each loads the project through `check_artifacts` (CLI-05), picks the SQL dialect
+(`resolve_adapter`) and renders its files in memory. `generate` writes them,
+`check` compares them with the output directory, and `export-ossie` writes the
+Ossie documents.
 """
 
 from __future__ import annotations
@@ -14,7 +15,13 @@ from typing import TYPE_CHECKING
 
 from dbt_s_layer._paths import resolve_output_dir
 from dbt_s_layer.errors import ArtifactIncompleteError, DbtSLayerError
-from dbt_s_layer.output import apply_output, diff_output, project_model_paths, render_output
+from dbt_s_layer.output import (
+    OSSIE_FILES,
+    apply_output,
+    diff_output,
+    project_model_paths,
+    render_output,
+)
 from dbt_s_layer.profiles import adapter_for_target
 from dbt_s_layer.staleness import check_artifacts
 
@@ -22,6 +29,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from dbt_s_layer.output import OutputDiff, RenderedOutput
+    from dbt_s_layer.project import SemanticProject
 
 
 @dataclass(frozen=True)
@@ -47,6 +55,27 @@ def _err(message: str) -> None:
     print(message, file=sys.stderr)
 
 
+def resolve_adapter(options: Options, project: SemanticProject) -> str:
+    """
+    The adapter whose SQL dialect to write: `--adapter`, else `--target`'s, else the manifest's.
+
+    Raises:
+        ArtifactIncompleteError: None of the three names one.
+    """
+    adapter = options.adapter
+    if adapter is None and options.target is not None:
+        adapter = adapter_for_target(
+            project.project_dir, options.target, profiles_dir=options.profiles_dir
+        )
+    adapter = adapter or project.dbt_manifest.metadata.adapter_type
+    if adapter is None:
+        raise ArtifactIncompleteError(
+            "manifest.json has no metadata.adapter_type, so the SQL dialect is unknown; "
+            "pass --adapter or --target."
+        )
+    return adapter
+
+
 def _render(options: Options) -> tuple[RenderedOutput, Path]:
     checked = check_artifacts(options.project_dir)
     refused = checked.dropped if options.missing_is_error else ()
@@ -67,12 +96,7 @@ def _render(options: Options) -> tuple[RenderedOutput, Path]:
             f"WARN output directory {output_dir} is not under the project's model-paths "
             f"({shown}), so dbt will not build the generated models."
         )
-    adapter = options.adapter
-    if adapter is None and options.target is not None:
-        adapter = adapter_for_target(
-            project.project_dir, options.target, profiles_dir=options.profiles_dir
-        )
-    files = render_output(project, adapter=adapter, output_dir=output_dir)
+    files = render_output(project, adapter=resolve_adapter(options, project), output_dir=output_dir)
     for warning in files.warnings:
         _err(f"WARN {warning}")
     return files, output_dir
@@ -156,8 +180,10 @@ def run_export_ossie(options: Options, ossie_dir: Path | None) -> int:
     """
     Write one Ossie document per generated semantic view; return the exit code.
 
-    The documents go to `ossie_dir` (default: `<target-path>/ossie`). The folder is
-    this command's own: a `sem__*.yaml` no longer generated is removed from it.
+    The documents go to `ossie_dir` (default: `<target-path>/ossie`). There the
+    command owns the `sem__*.yaml` files whose first line is its header, as
+    `generate` owns its files: it replaces them, removes those no longer written,
+    and refuses to touch a `sem__*.yaml` it did not write.
     """
     from dbt_s_layer.artifacts import resolve_target_dir
     from dbt_s_layer.ossie import render_ossie
@@ -167,30 +193,15 @@ def run_export_ossie(options: Options, ossie_dir: Path | None) -> int:
         for warning in checked.warnings:
             _err(f"WARN {warning}")
         project = checked.project
-        adapter = options.adapter
-        if adapter is None and options.target is not None:
-            adapter = adapter_for_target(
-                project.project_dir, options.target, profiles_dir=options.profiles_dir
-            )
-        adapter = adapter or project.dbt_manifest.metadata.adapter_type
-        if adapter is None:
-            raise ArtifactIncompleteError(
-                "manifest.json does not record the adapter; pass --adapter or --target."
-            )
-        result = render_ossie(project, adapter=adapter)
+        result = render_ossie(project, adapter=resolve_adapter(options, project))
         for warning in result.warnings:
             _err(f"WARN {warning}")
         if ossie_dir is None:
             out = resolve_target_dir(project.project_dir) / OSSIE_DIR
         else:
             out = resolve_output_dir(project.project_dir, ossie_dir)
-        out.mkdir(parents=True, exist_ok=True)
-        written = {document.file_name for document in result.documents}
-        for document in result.documents:
-            (out / document.file_name).write_text(document.text, encoding="utf-8")
-        for stale in sorted(out.glob("sem__*.yaml")):
-            if stale.name not in written:
-                stale.unlink()
+        files = {document.file_name: document.text for document in result.documents}
+        apply_output(files, out, OSSIE_FILES)
     except DbtSLayerError as exc:
         _err(f"ERROR: {exc}")
         return 1

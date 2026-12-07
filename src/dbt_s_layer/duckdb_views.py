@@ -253,14 +253,16 @@ def _lambda_or_subquery(words: list[str]) -> bool:
     return False
 
 
-def qualify(expr: str, alias: str) -> str | None:
+def qualify(expr: str, alias: str, *, colon_paths: bool = False) -> str | None:
     """
     Return `expr` with each of its column references qualified with `alias`.
 
     Returns None when the expr holds a lambda, a subquery or a list comprehension,
     whose names cannot be told apart from the table's columns. Names already
     qualified, keywords, type names, date parts, function names and named arguments
-    are left as written.
+    are left as written. With `colon_paths`, a name after a single `:` is a path
+    segment (Snowflake `payload:amount`, Databricks JSON paths) and is left as
+    written too; DuckDB has no such paths, and `xs[1:n]` slices up to column `n`.
     """
     tokens = scan_sql(expr)
     positions = [i for i, t in enumerate(tokens) if is_significant(t)]
@@ -281,6 +283,8 @@ def qualify(expr: str, alias: str) -> str | None:
         if word(k + 1) == "." or (quoted and word(k - 1) == "."):
             continue
         if quoted and (word(k - 1) in ("AS", ":") or word(k + 1) == "("):
+            continue
+        if colon_paths and word(k - 1) == ":" and word(k - 2) != ":":
             continue
         columns.add(i)
     return "".join(f"{alias}.{t.text}" if i in columns else t.text for i, t in enumerate(tokens))

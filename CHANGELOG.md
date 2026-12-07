@@ -12,7 +12,8 @@ All notable changes to this project are documented here. The format follows
   document (`target/ossie/sem__<semantic model>.yaml` by default), with members' `s_layer`
   blocks and dbt labels carried the way s-layer-semantic-formats 0.3 writes them. What Ossie
   0.1.1 cannot hold (semi-additive metrics, approximate percentiles in ANSI SQL, private
-  metrics) is left out or changed with a warning.
+  metrics) is left out or changed with a warning. Like `generate`, it only replaces or removes
+  the files in its folder that carry its header line.
 
 ### Changed
 
