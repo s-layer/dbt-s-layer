@@ -35,7 +35,7 @@ dependencies = [
     "metricflow==0.213.0",
     # Reads dbt_project.yml and semantic YAML (Phase 1); writes generated YAML (Phase 3).
     "ruamel-yaml>=0.18",
-    "s-layer-semantic-formats>=0.2,<0.3",
+    "s-layer-semantic-formats>=0.3,<0.4",
 ]
 
 [project.urls]
@@ -56,6 +56,8 @@ dev = [
     "basedpyright>=1.38.0",
     # Runs the generated DuckDB semantic views (tests/test_duckdb_execute.py).
     "duckdb>=1.5.4",
+    # Checks export-ossie documents against the Ossie schema (tests/test_ossie.py).
+    "jsonschema>=4.23",
     "pytest>=8.0.0",
     "pytest-cov>=6.0.0",
     "ruff>=0.15.1",

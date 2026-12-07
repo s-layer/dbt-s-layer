@@ -1,0 +1,162 @@
+version: 0.1.1
+dialects:
+- ANSI_SQL
+semantic_model:
+- name: sem__orders
+  description: One row per order. It's the 'fact' table.
+  datasets:
+  - name: orders
+    source: '"fx"."marts"."orders"'
+    primary_key:
+    - order_id
+    description: One row per order. It's the 'fact' table.
+    fields:
+    - name: customer
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: customer_id
+      dimension:
+        is_time: false
+    - name: order
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: order_id
+      dimension:
+        is_time: false
+      custom_extensions:
+      - vendor_name: COMMON
+        data: '{"s_layer":{"display":{"grouping":false},"value":{"kind":"identifier"}}}'
+    - name: order_month
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: date_trunc('month', ordered_at)
+      dimension:
+        is_time: false
+    - name: ordered_at
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: ordered_at
+      dimension:
+        is_time: true
+      custom_extensions:
+      - vendor_name: COMMON
+        data: '{"s_layer":{"time":{"grain":"day"},"value":{"kind":"date"}}}'
+    - name: status
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: status
+      dimension:
+        is_time: false
+      custom_extensions:
+      - vendor_name: COMMON
+        data: '{"s_layer":{"value":{"kind":"category"}}}'
+      ai_context:
+        synonyms:
+        - order status
+    - name: store
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: store_id
+      dimension:
+        is_time: false
+  - name: customers
+    source: '"fx"."marts"."customers_v2"'
+    primary_key:
+    - customer_id
+    fields:
+    - name: country
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: country
+      dimension:
+        is_time: false
+    - name: signed_up_at
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: signed_up_at
+      dimension:
+        is_time: true
+  - name: stores
+    source: '"fx"."marts"."stores"'
+    primary_key:
+    - store_id
+    fields:
+    - name: opened_at
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: opened_at
+      dimension:
+        is_time: true
+    - name: region
+      expression:
+        dialects:
+        - dialect: ANSI_SQL
+          expression: region
+      dimension:
+        is_time: false
+  relationships:
+  - name: orders_to_customers
+    from: orders
+    to: customers
+    from_columns:
+    - customer_id
+    to_columns:
+    - customer_id
+  - name: orders_to_stores
+    from: orders
+    to: stores
+    from_columns:
+    - store_id
+    to_columns:
+    - store_id
+  metrics:
+  - name: order_count
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: COUNT(DISTINCT orders.order_id)
+    description: Distinct orders.
+  - name: paid_revenue
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: SUM(CASE WHEN orders.status = 'paid' THEN orders.amount ELSE 0 END)
+  - name: revenue
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: SUM(orders.amount)
+    custom_extensions:
+    - vendor_name: COMMON
+      data: '{"s_layer":{"display":{"decimals":[0,0],"grouping":true,"negative":"minus"},"label":"Revenue","value":{"currency":"USD","kind":"currency"}}}'
+    ai_context:
+      synonyms:
+      - sales
+      - turnover
+  - name: revenue_p90
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: PERCENTILE_DISC(0.9) WITHIN GROUP (ORDER BY orders.amount)
+  - name: average_order_value
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: revenue / NULLIF(order_count, 0)
+    custom_extensions:
+    - vendor_name: COMMON
+      data: '{"s_layer":{"display":{"grouping":true,"negative":"minus"},"value":{"currency":"USD","kind":"currency"}}}'
+  - name: revenue_doubled
+    expression:
+      dialects:
+      - dialect: ANSI_SQL
+        expression: revenue * 2

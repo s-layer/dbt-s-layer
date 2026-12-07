@@ -493,6 +493,48 @@ Each of these is skipped with one warning naming it; the rest of the view is sti
 | `fill_nulls_with`, `join_to_timespine` | Ignored (with a warning); the metric is generated without them. |
 | An `expr` with a lambda or a subquery, in a DuckDB view of more than one table | dbt-s-layer cannot tell which of its names are columns, which DuckDB needs qualified (see [Semantic views (DuckDB)](#semantic-views-duckdb)). Metrics built on such a member are left out too. |
 
+## Ossie documents (`export-ossie`)
+
+`dbt-s-layer export-ossie` writes each semantic view that `generate` would make as an
+[Apache Ossie](https://github.com/apache/ossie) 0.1.1 document. Ossie (formerly the Open
+Semantic Interchange) is a vendor-neutral YAML format for semantic models, which Snowflake
+and DuckDB semantic views can load. The command reads the same parse artifacts as
+`generate` and needs no warehouse connection.
+
+```shell
+dbt parse
+dbt-s-layer export-ossie            # target/ossie/sem__<semantic model>.yaml
+dbt-s-layer export-ossie --ossie-dir ossie --adapter snowflake
+```
+
+Each document holds one view: its tables as datasets (the source is the relation dbt
+resolved at parse time), its joins as relationships, its dimensions and entities as fields,
+and its metrics as Ossie metrics with each column named by its dataset (`SUM(orders.amount)`).
+A joined table's key is left out of its fields, since the joining table's entity of the same
+name already holds it. Expressions are written in the adapter's dialect: `SNOWFLAKE`,
+`DATABRICKS`, or `ANSI_SQL` for DuckDB and other adapters, since Ossie 0.1.1 has no DuckDB
+dialect. `--adapter` and `--target` pick the adapter as they do for `generate`.
+
+A member's `s_layer` block is written as
+[s-layer-semantic-formats](https://s-layer.github.io/semantic-formats/how-to/round-trip-ossie.html)
+writes it: synonyms in `ai_context.synonyms` and the rest in a `COMMON` extension entry.
+Ossie 0.1.1 has no display label, so a member's dbt `label:` goes into that entry; a member
+without a block has no place for its label in the document.
+
+What Ossie 0.1.1 cannot hold is left out or changed with a warning, as for the views:
+
+| Left out of the document | Why |
+|---|---|
+| Metrics with a `non_additive_dimension`, and derived metrics built on them | Ossie has no way to say a metric is semi-additive, and a plain aggregate would give other numbers. |
+| Approximate percentiles, for adapters other than Snowflake and Databricks | ANSI SQL has no approximate percentile. |
+| Metrics whose `expr` holds a lambda or a subquery | dbt-s-layer cannot tell which names are columns to qualify with the dataset. |
+| `PRIVATE` | Ossie has no private metrics: they are written as public, with a warning. |
+
+The folder is the command's own: a `sem__*.yaml` that is no longer generated is removed from it.
+A DuckDB semantic view refuses one name in two tables, so a document whose tables share a
+dimension name (such as `ordered_at` on both `orders` and `order_items`) doesn't load into
+DuckDB as it stands.
+
 ## Pre-commit hook
 
 The `dbt-s-layer` hook regenerates the models when you commit a change to your semantic YAML, so the generated files never fall behind. Add it to your repository's `.pre-commit-config.yaml`:

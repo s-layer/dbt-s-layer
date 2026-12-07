@@ -387,11 +387,26 @@ def test_dimensions_include_entities(set_name: str, make_project: MakeProject) -
     assert items.dimensions == (
         DimensionSpec(table="order_items", name="order", expr="order_id", entity=True),
         DimensionSpec(table="order_items", name="order_item", expr="order_item_id", entity=True),
-        DimensionSpec(table="order_items", name="ordered_at", expr="ordered_at"),
+        DimensionSpec(table="order_items", name="ordered_at", expr="ordered_at", time=True),
         DimensionSpec(table="orders", name="customer", expr="customer_id", entity=True),
         DimensionSpec(table="orders", name="order", expr="order_id", entity=True),
-        DimensionSpec(table="orders", name="ordered_at", expr="ordered_at"),
+        DimensionSpec(table="orders", name="ordered_at", expr="ordered_at", time=True),
     )
+
+
+@pytest.mark.parametrize("set_name", ARTIFACT_SETS)
+def test_tables_name_their_relation(set_name: str, make_project: MakeProject) -> None:
+    project_dir = make_project(set_name)
+    relations = {
+        sm.name: sm.node_relation.relation_name
+        for sm in load_project(project_dir).semantic_manifest.semantic_models
+    }
+    items = _view(_build(project_dir), "order_items")
+    assert [(t.alias, t.relation) for t in items.tables] == [
+        ("order_items", relations["order_items"]),
+        ("orders", relations["orders"]),
+    ]
+    assert all(t.relation for t in items.tables)
 
 
 def test_natural_entities_are_skipped(make_project: MakeProject) -> None:

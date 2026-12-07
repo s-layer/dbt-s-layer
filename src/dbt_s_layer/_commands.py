@@ -146,3 +146,57 @@ def run_check(options: Options) -> int:
             _out(f"  {label}: {name}")
     _out("Run `dbt-s-layer generate` with the same options to update it.")
     return 1
+
+
+# The folder under the target directory that `export-ossie` writes by default.
+OSSIE_DIR = "ossie"
+
+
+def run_export_ossie(options: Options, ossie_dir: Path | None) -> int:
+    """
+    Write one Ossie document per generated semantic view; return the exit code.
+
+    The documents go to `ossie_dir` (default: `<target-path>/ossie`). The folder is
+    this command's own: a `sem__*.yaml` no longer generated is removed from it.
+    """
+    from dbt_s_layer.artifacts import resolve_target_dir
+    from dbt_s_layer.ossie import render_ossie
+
+    try:
+        checked = check_artifacts(options.project_dir)
+        for warning in checked.warnings:
+            _err(f"WARN {warning}")
+        project = checked.project
+        adapter = options.adapter
+        if adapter is None and options.target is not None:
+            adapter = adapter_for_target(
+                project.project_dir, options.target, profiles_dir=options.profiles_dir
+            )
+        adapter = adapter or project.dbt_manifest.metadata.adapter_type
+        if adapter is None:
+            raise ArtifactIncompleteError(
+                "manifest.json does not record the adapter; pass --adapter or --target."
+            )
+        result = render_ossie(project, adapter=adapter)
+        for warning in result.warnings:
+            _err(f"WARN {warning}")
+        if ossie_dir is None:
+            out = resolve_target_dir(project.project_dir) / OSSIE_DIR
+        else:
+            out = resolve_output_dir(project.project_dir, ossie_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        written = {document.file_name for document in result.documents}
+        for document in result.documents:
+            (out / document.file_name).write_text(document.text, encoding="utf-8")
+        for stale in sorted(out.glob("sem__*.yaml")):
+            if stale.name not in written:
+                stale.unlink()
+    except DbtSLayerError as exc:
+        _err(f"ERROR: {exc}")
+        return 1
+    except OSError as exc:
+        _err(f"ERROR: could not write the Ossie documents: {exc}")
+        return 1
+    count = len(result.documents)
+    _out(f"Wrote {count} Ossie document{'' if count == 1 else 's'} in {out}.")
+    return 0

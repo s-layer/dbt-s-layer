@@ -124,6 +124,28 @@ def check(
     raise typer.Exit(code=_commands.run_check(options))
 
 
+@app.command("export-ossie")
+def export_ossie(
+    project_dir: Annotated[Path | None, _PROJECT_DIR] = None,
+    ossie_dir: Annotated[
+        Path | None,
+        typer.Option(
+            "--ossie-dir",
+            help="Where the documents go (default: ossie/ in the dbt target directory); a "
+            "relative path is relative to --project-dir.",
+        ),
+    ] = None,
+    target: Annotated[str | None, _TARGET] = None,
+    adapter: Annotated[str | None, _ADAPTER] = None,
+    profiles_dir: Annotated[Path | None, _PROFILES_DIR] = None,
+) -> None:
+    """Write each generated semantic view as an Apache Ossie 0.1.1 document."""
+    from dbt_s_layer import _commands
+
+    options = _options(project_dir, None, target, adapter, profiles_dir)
+    raise typer.Exit(code=_commands.run_export_ossie(options, ossie_dir))
+
+
 @app.command("pre-commit")
 def pre_commit(
     files: Annotated[
