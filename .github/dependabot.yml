@@ -54,3 +54,9 @@ updates:
       dbt-databricks-engine:
         patterns:
           - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/.github/engines/dbt-oss"
+    schedule:
+      interval: "weekly"
+      day: "monday"

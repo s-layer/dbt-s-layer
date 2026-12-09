@@ -96,6 +96,8 @@ jobs:
           uv venv --python 3.12 "$RUNNER_TEMP/dbt-databricks"
           VIRTUAL_ENV="$RUNNER_TEMP/dbt-databricks" uv pip install \
             -r .github/engines/dbt-databricks/requirements.txt
+          uv venv --python 3.12 "$RUNNER_TEMP/dbt-oss"
+          VIRTUAL_ENV="$RUNNER_TEMP/dbt-oss" uv pip install -r .github/engines/dbt-oss/requirements.txt
           echo "DBT_S_LAYER_CORE=$RUNNER_TEMP/dbt-core/bin/dbt" >> "$GITHUB_ENV"
           echo "DBT_S_LAYER_CORE_DATABRICKS=$RUNNER_TEMP/dbt-databricks/bin/dbt" >> "$GITHUB_ENV"
 
@@ -114,11 +116,19 @@ jobs:
           "$DBT_S_LAYER_CORE" --version
           "$DBT_S_LAYER_CORE_DATABRICKS" --version
           "$DBT_S_LAYER_FUSION" --version
+          "$RUNNER_TEMP/dbt-oss/bin/dbt" --version
 
       - name: Engine tests
         env:
           DO_NOT_TRACK: "1"
         run: uv run pytest -m engine -rs
+
+      # dbt v2 ships as `dbt` (the Fusion binary above) and as the Apache-2.0 `dbt-oss`,
+      # which dbt-core 2.0 installs. Run the Fusion-engine tests again on dbt-oss.
+      - name: Engine tests on dbt-oss
+        env:
+          DO_NOT_TRACK: "1"
+        run: DBT_S_LAYER_FUSION="$RUNNER_TEMP/dbt-oss/bin/dbt" uv run pytest -m engine -k Fusion -rs
 
       - name: Cache pruning
         if: always()
