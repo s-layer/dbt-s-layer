@@ -93,3 +93,91 @@ jobs:
 
           **Failed run:** ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             || echo "PR already exists for branch $BRANCH, skipping creation"
+
+  # dbt Fusion is a binary from dbt's CDN, which Dependabot can't watch. This reads
+  # the stable channel and, when it has moved past .github/engines/fusion.env, opens a
+  # PR updating it; the PR's CI runs the real-engine tests on the new release.
+  fusion:
+    name: Watch for a new dbt Fusion release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_APP: ${{ secrets.BOT_APP_PRIVATE_KEY != '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Compare with the stable channel
+        id: fusion
+        run: |
+          set -euo pipefail
+          . .github/engines/fusion.env
+          latest=$(curl -sSfL https://public.cdn.getdbt.com/fs/versions.json \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["stable"]["tag"].removeprefix("v"))')
+          echo "pinned $FUSION_VERSION, stable $latest"
+          newer=$(python3 - "$FUSION_VERSION" "$latest" <<'PY'
+          import re, sys
+          def key(v):
+              if not re.fullmatch(r"\d+\.\d+\.\d+", v):
+                  sys.exit(f"unexpected Fusion version {v!r}")
+              return tuple(map(int, v.split(".")))
+          pinned, latest = sys.argv[1:]
+          print("true" if key(latest) > key(pinned) else "false")
+          PY
+          )
+          echo "version=$latest" >> "$GITHUB_OUTPUT"
+          echo "newer=$newer" >> "$GITHUB_OUTPUT"
+
+      - name: Update fusion.env
+        if: steps.fusion.outputs.newer == 'true'
+        env:
+          VERSION: ${{ steps.fusion.outputs.version }}
+        run: |
+          set -euo pipefail
+          tarball="fs-v${VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          url="https://public.cdn.getdbt.com/fs/cli/$tarball"
+          # dbt publishes a .sha256 next to each tarball. Check the tarball matches it
+          # before pinning the hash, so a mismatch fails here rather than in every CI run.
+          sha=$(curl -sSfL "$url.sha256" | awk '{print $1}')
+          curl -sSfL -o "$RUNNER_TEMP/$tarball" "$url"
+          echo "$sha  $RUNNER_TEMP/$tarball" | sha256sum --check
+          sed -i -e "s/^FUSION_VERSION=.*/FUSION_VERSION=$VERSION/" \
+            -e "s/^FUSION_SHA256=.*/FUSION_SHA256=$sha/" .github/engines/fusion.env
+          git diff
+
+      - name: Get app token
+        id: app-token
+        # A failed token mint must not stop the PR: the next step falls back to
+        # GITHUB_TOKEN (whose PR runs no CI until someone pushes to it).
+        continue-on-error: true
+        if: steps.fusion.outputs.newer == 'true' && env.HAS_APP == 'true'
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Open the bump PR
+        if: steps.fusion.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.fusion.outputs.version }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          branch="deps/fusion-$VERSION"
+          pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            echo "PR #$pr already proposes Fusion $VERSION."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "ci: test against dbt Fusion $VERSION"
+          git push --force origin "$branch"
+          gh pr create --base "$BASE" --head "$branch" \
+            --title "ci: test against dbt Fusion $VERSION" \
+            --body "dbt Fusion's stable channel is now $VERSION. This moves the real-engine tests to it; the tarball matched dbt's published SHA-256.
+
+          Opened by the weekly workflow's \`fusion\` job: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

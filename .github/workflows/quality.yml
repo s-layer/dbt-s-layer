@@ -64,12 +64,11 @@ jobs:
     # adapters, dbt Core with dbt-databricks (which needs dbt-core < 1.12.6), and dbt Fusion.
     # Each engine gets its own virtualenv, outside the project's. Under CI a skipped test
     # fails the run (tests/ci_skips.py), so a missing engine cannot pass as green.
+    # The engine versions live in .github/engines/, where Dependabot and the weekly
+    # Fusion watcher bump them.
     name: Real dbt engines
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      FUSION_VERSION: "2.0.8"
-      FUSION_SHA256: fdac34c4bdd8f76e2afd21cd533e04fbc2159323f16487da6dae007b3bacfaa7
 
     steps:
       - name: Checkout
@@ -93,16 +92,16 @@ jobs:
           DUCKDB_VERSION="$(uv run --locked python -c 'from importlib.metadata import version; print(version("duckdb"))')"
           uv venv --python 3.12 "$RUNNER_TEMP/dbt-core"
           VIRTUAL_ENV="$RUNNER_TEMP/dbt-core" uv pip install \
-            dbt-core==1.12.6 dbt-duckdb==1.11.1 dbt-snowflake==1.12.5 \
-            "duckdb==$DUCKDB_VERSION"
+            -r .github/engines/dbt-core/requirements.txt "duckdb==$DUCKDB_VERSION"
           uv venv --python 3.12 "$RUNNER_TEMP/dbt-databricks"
           VIRTUAL_ENV="$RUNNER_TEMP/dbt-databricks" uv pip install \
-            dbt-core==1.12.5 dbt-databricks==1.12.7
+            -r .github/engines/dbt-databricks/requirements.txt
           echo "DBT_S_LAYER_CORE=$RUNNER_TEMP/dbt-core/bin/dbt" >> "$GITHUB_ENV"
           echo "DBT_S_LAYER_CORE_DATABRICKS=$RUNNER_TEMP/dbt-databricks/bin/dbt" >> "$GITHUB_ENV"
 
       - name: Install dbt Fusion
         run: |
+          . .github/engines/fusion.env
           curl -sSfL -o "$RUNNER_TEMP/fusion.tar.gz" \
             "https://public.cdn.getdbt.com/fs/cli/fs-v${FUSION_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
           echo "${FUSION_SHA256}  $RUNNER_TEMP/fusion.tar.gz" | sha256sum --check

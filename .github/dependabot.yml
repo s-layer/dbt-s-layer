@@ -32,3 +32,25 @@ updates:
       default-days: 7
       include:
         - "duckdb"
+
+  # The dbt engines the real-engine tests run (.github/engines/README.md). One entry
+  # per virtualenv: a dbt-core bump for one must never move the other's pin.
+  - package-ecosystem: "pip"
+    directory: "/.github/engines/dbt-core"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      dbt-core-engine:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/.github/engines/dbt-databricks"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      dbt-databricks-engine:
+        patterns:
+          - "*"
