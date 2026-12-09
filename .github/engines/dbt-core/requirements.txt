@@ -1,5 +1,5 @@
 # The dbt Core engine for the real-engine tests (see ../README.md). duckdb is pinned
 # by the workflow to uv.lock's version, not here.
-dbt-core==1.12.6
+dbt-core==1.12.8
 dbt-duckdb==1.11.1
-dbt-snowflake==1.12.5
+dbt-snowflake==1.12.6
