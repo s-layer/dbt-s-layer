@@ -48,7 +48,7 @@ step with your YAML, add the [pre-commit hook](#pre-commit-hook); to catch a for
 - Python 3.11+
 - A dbt engine on `PATH` that writes `target/semantic_manifest.json` when you run `dbt parse`, either of:
   - [dbt Core](https://docs.getdbt.com/docs/core/installation-overview) 1.7 or later, which parses both the legacy and the new semantic YAML spec
-  - [dbt Fusion](https://docs.getdbt.com/docs/fusion/install-fusion), which parses the new spec only
+  - [dbt Fusion](https://docs.getdbt.com/docs/fusion/install-fusion), which parses the new spec only. dbt v2 is this engine, whether installed with the Fusion installer, `pip install dbt` or the Apache-2.0 `pip install dbt-oss` (which dbt-core 2.0 also installs)
 
 Run `dbt-s-layer doctor` to check what it finds. Add `--project-dir path/to/project` to also check that project's parse artifacts exist and are newer than its semantic YAML, and that the output directory can be written.
 

@@ -32,3 +32,36 @@ updates:
       default-days: 7
       include:
         - "duckdb"
+
+  # The dbt engines the real-engine tests run (.github/engines/README.md). One entry
+  # per virtualenv: a dbt-core bump for one must never move the other's pin.
+  - package-ecosystem: "pip"
+    directory: "/.github/engines/dbt-core"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      dbt-core-engine:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/.github/engines/dbt-databricks"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    # Dependabot moves each == pin to its newest release without checking the
+    # other pins, so it would lift dbt-core past dbt-databricks' cap. dbt-core
+    # here moves by hand, when a dbt-databricks bump needs it.
+    ignore:
+      - dependency-name: "dbt-core"
+    groups:
+      dbt-databricks-engine:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/.github/engines/dbt-oss"
+    schedule:
+      interval: "weekly"
+      day: "monday"
