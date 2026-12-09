@@ -12,5 +12,7 @@ runs the tests marked `engine` against them.
 
 Dependabot bumps the requirement files (one grouped PR per directory, so a dbt-core
 bump in one never moves the other), and the PR's CI runs the real engines on
-the new versions. The weekly workflow's `fusion` job watches the Fusion `stable`
+the new versions. Dependabot leaves dbt-core in `dbt-databricks/` alone, since it
+doesn't check dbt-databricks' cap: when a dbt-databricks bump needs a newer dbt-core,
+its PR fails to install and the dbt-core pin there is moved by hand. The weekly workflow's `fusion` job watches the Fusion `stable`
 channel and opens a PR that updates `fusion.env`.

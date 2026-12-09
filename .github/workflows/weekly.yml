@@ -107,6 +107,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          # The PR step sets the push token itself: a push made with GITHUB_TOKEN
+          # starts no workflows, so CI would never test the new release.
+          persist-credentials: false
 
       - name: Compare with the stable channel
         id: fusion
@@ -166,18 +170,27 @@ jobs:
         run: |
           set -euo pipefail
           branch="deps/fusion-$VERSION"
-          pr=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+          # Any PR for this version, open or closed: closing it is how a person
+          # says "not this release", so it isn't reopened every week.
+          pr=$(gh pr list --head "$branch" --state all --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then
-            echo "PR #$pr already proposes Fusion $VERSION."
+            echo "PR #$pr (open or closed) already proposes Fusion $VERSION."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
           git commit -am "ci: test against dbt Fusion $VERSION"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin "$branch"
-          gh pr create --base "$BASE" --head "$branch" \
+          older=$(gh pr list --state open --json number,headRefName \
+            --jq '.[] | select(.headRefName | startswith("deps/fusion-")) | .number')
+          new=$(gh pr create --base "$BASE" --head "$branch" \
             --title "ci: test against dbt Fusion $VERSION" \
             --body "dbt Fusion's stable channel is now $VERSION. This moves the real-engine tests to it; the tarball matched dbt's published SHA-256.
 
-          Opened by the weekly workflow's \`fusion\` job: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          Opened by the weekly workflow's \`fusion\` job: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}")
+          # An older Fusion PR edits the same lines of fusion.env; this one replaces it.
+          for n in $older; do
+            gh pr close "$n" --comment "Superseded by $new (Fusion $VERSION)."
+          done

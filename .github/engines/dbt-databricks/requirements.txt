@@ -1,4 +1,4 @@
 # The dbt Core engine with dbt-databricks (see ../README.md). Its own virtualenv:
-# dbt-databricks 1.12.7 needs dbt-core < 1.12.6.
+# dbt-databricks 1.12.7 needs dbt-core < 1.12.6. Dependabot ignores dbt-core here.
 dbt-core==1.12.5
 dbt-databricks==1.12.7
