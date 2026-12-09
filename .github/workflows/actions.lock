@@ -5,6 +5,8 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/ci.yml': []
     '.github/workflows/claude-review.yml': []
+    '.github/workflows/dependabot-automerge.yml':
+        - 'actions/create-github-app-token@v3.4.0'
     '.github/workflows/quality.yml':
         - 'actions/checkout@v7.0.1'
         - 'astral-sh/setup-uv@v10.4.0'

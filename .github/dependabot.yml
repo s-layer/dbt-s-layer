@@ -10,3 +10,25 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      # Its own PR, which dependabot-automerge.yml holds for a person: the
+      # generator leans on metricflow internals (see CLAUDE.md).
+      metricflow:
+        patterns:
+          - "metricflow"
+      python-uv:
+        patterns:
+          - "*"
+    cooldown:
+      # The community registry serves semantic_views for a new DuckDB only after
+      # a build lands there, which has taken days. A bump on release day would
+      # fail the DuckDB execution tests until then.
+      default-days: 7
+      include:
+        - "duckdb"
