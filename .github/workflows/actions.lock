@@ -4,6 +4,7 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/ci.yml': []
+    '.github/workflows/claude-fix.yml': []
     '.github/workflows/claude-review.yml': []
     '.github/workflows/dependabot-automerge.yml':
         - 'actions/create-github-app-token@v3.4.0'
