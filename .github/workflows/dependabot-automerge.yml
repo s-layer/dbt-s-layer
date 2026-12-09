@@ -84,7 +84,7 @@ jobs:
           # Title and body: a grouped PR's title doesn't name its packages.
           text=$(gh api "repos/$REPO/pulls/$pr" --jq '.title + "\n" + (.body // "")')
           for pkg in $HOLD; do
-            if printf '%s\n' "$text" | grep -qiw -- "$pkg"; then
+            if grep -qiw -- "$pkg" <<<"$text"; then
               echo "::notice::PR #$pr bumps $pkg, which is held for a person to review."
               exit 0
             fi
@@ -109,15 +109,15 @@ jobs:
             echo "No checks found on $SHA; not merging."
             exit 0
           fi
-          if echo "$all" | grep -qv '^completed '; then
+          if grep -qv '^completed ' <<<"$all"; then
             echo "Some checks are still running; a later run will merge."
             exit 0
           fi
-          if echo "$all" | grep -Eqv '^completed (success|skipped|neutral) '; then
+          if grep -Eqv '^completed (success|skipped|neutral) ' <<<"$all"; then
             echo "::notice::Not merging PR #$pr: a check did not pass."
             exit 0
           fi
-          if ! echo "$runs" | grep -q '^completed success '; then
+          if ! grep -q '^completed success ' <<<"$runs"; then
             echo "::notice::Not merging PR #$pr: no workflow actually ran (all skipped)."
             exit 0
           fi
