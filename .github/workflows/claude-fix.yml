@@ -20,10 +20,12 @@ jobs:
     uses: anentropic/github-reviewbot/.github/workflows/fix.yml@main
     with:
       setup-uv: true
-      # the weekly job's tools and Python, with the sync last so a dependency
-      # that won't install doesn't stop the rest (fix.yml hands a failed setup
-      # to Claude rather than stopping)
+      # the weekly job's tools, Python and test env (the DuckDB execution
+      # tests may not skip for want of the semantic_views extension), with the
+      # sync last so a dependency that won't install doesn't stop the rest
+      # (fix.yml hands a failed setup to Claude rather than stopping)
       setup: |
+        echo "DBT_S_LAYER_DUCKDB_EXTENSION=required" >> "$GITHUB_ENV"
         uv tool install prek
         uv sync --dev --python 3.11
     secrets:
