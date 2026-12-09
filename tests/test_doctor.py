@@ -32,6 +32,9 @@ if TYPE_CHECKING:
 FUSION_STABLE_OUTPUT = "dbt 2.0.8\n"  # stable/latest channel
 FUSION_DEV_OUTPUT = "dbt 2.1.0\n"  # dev channel, v2.1.0.dev20261017
 FUSION_PREVIEW_OUTPUT = "dbt-fusion 2.0.0-preview.212\n"  # extended/fallback channel
+# Captured 2026-12-09 from `pip install dbt-oss==2.0.15`, the Apache-2.0 distribution of
+# dbt v2. `pip install --pre dbt-core==2.0.0rc15` installs the same binary.
+DBT_OSS_OUTPUT = "dbt-oss 2.0.15\n"
 CORE_OUTPUT = """Core:
   - installed: 1.12.6
   - latest:    1.12.6 - Up to date!
@@ -86,6 +89,7 @@ def _metricflow_missing(name: str) -> str:
         (FUSION_STABLE_OUTPUT, (2, 0, 8)),
         (FUSION_DEV_OUTPUT, (2, 1, 0)),
         (FUSION_PREVIEW_OUTPUT, (2, 0, 0)),
+        (DBT_OSS_OUTPUT, (2, 0, 15)),
     ],
 )
 def test_parse_fusion_versions(output: str, version: tuple[int, int, int]) -> None:
@@ -147,6 +151,16 @@ def test_detect_fusion_installed_as_dbt(monkeypatch: pytest.MonkeyPatch) -> None
     _patch(monkeypatch, {"dbt": "/f/dbt"}, {"/f/dbt": FUSION_STABLE_OUTPUT})
     found = detect_engines()
     assert [(e.kind, e.path) for e in found.engines] == [("Fusion", "/f/dbt")]
+
+
+def test_detect_dbt_oss_installed_as_dbt(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`pip install dbt-oss` (and dbt-core 2.0) puts dbt v2 on PATH as `dbt`; it is an engine."""
+    _patch(monkeypatch, {"dbt": "/v2/dbt"}, {"/v2/dbt": DBT_OSS_OUTPUT})
+    found = detect_engines()
+    assert [(e.kind, e.version, e.path) for e in found.engines] == [
+        ("Fusion", (2, 0, 15), "/v2/dbt")
+    ]
+    assert found.rejected == ()
 
 
 def test_detect_same_binary_once(monkeypatch: pytest.MonkeyPatch) -> None:
