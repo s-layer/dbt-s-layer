@@ -36,9 +36,10 @@ DBT_CORE_INSTALL_URL = "https://docs.getdbt.com/docs/core/installation-overview"
 MIN_DBT_CORE_VERSION = (1, 7, 0)
 _VERSION_TIMEOUT_SECONDS = 30
 
-# Stable and dev Fusion builds print `dbt 2.0.8`; preview builds print
-# `dbt-fusion 2.0.0-preview.212`.
-_FUSION_RE = re.compile(r"^dbt(?:-fusion)? (\d+)\.(\d+)\.(\d+)", re.MULTILINE)
+# Stable and dev Fusion builds, and `pip install dbt`, print `dbt 2.0.8`; preview
+# builds print `dbt-fusion 2.0.0-preview.212`; the Apache-2.0 distribution of dbt v2
+# (`pip install dbt-oss`, which dbt-core 2.0 also installs) prints `dbt-oss 2.0.15`.
+_FUSION_RE = re.compile(r"^dbt(?:-fusion|-oss)? (\d+)\.(\d+)\.(\d+)", re.MULTILINE)
 _CORE_RE = re.compile(r"^Core:\s*\n\s*-\s*installed:\s*(\d+)\.(\d+)\.(\d+)", re.MULTILINE)
 # dbt Core before 1.0 printed `installed version: 0.21.0`.
 _CORE_PRE_1_0_RE = re.compile(r"^installed version:\s*(\d+)\.(\d+)\.(\d+)", re.MULTILINE)

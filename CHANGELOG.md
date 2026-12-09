@@ -22,6 +22,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `dbt-s-layer doctor` and the pre-commit hook accept dbt v2 installed with
+  `pip install dbt-oss`, the Apache-2.0 distribution (and what
+  `pip install dbt-core` installs from dbt-core 2.0 on). Its `dbt --version` prints
+  `dbt-oss 2.0.15`, which was rejected with "no supported dbt engine found".
 - The README's DuckDB table said DuckDB 1.5.6 gets extension 0.13. The community repository
   now installs 0.14 there, and older builds can't be installed from it any more, so 0.14 is
   the oldest extension tested with dbt Core.
