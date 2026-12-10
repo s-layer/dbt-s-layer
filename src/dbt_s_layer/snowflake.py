@@ -228,8 +228,8 @@ def _clause(keyword: str, items: list[str]) -> str:
 def _table(table: TableSpec) -> str:
     lines = [f"  {quote_identifier(table.alias)} AS {table.ref}"]
     if table.primary_key is not None:
-        lines.append(f"    PRIMARY KEY ({table.primary_key})")
-    lines += [f"    UNIQUE ({column})" for column in table.unique_keys]
+        lines.append(f"    PRIMARY KEY ({quote_identifier(table.primary_key)})")
+    lines += [f"    UNIQUE ({quote_identifier(column)})" for column in table.unique_keys]
     if table.comment is not None:
         lines.append(f"   {_comment(table.comment)}")
     return "\n".join(lines)
@@ -473,8 +473,9 @@ def render_snowflake(spec: SemanticViewSpec) -> str:
                 "RELATIONSHIPS",
                 [
                     f"  {quote_identifier(r.name)} AS {quote_identifier(r.child)} "
-                    f"({r.child_column}) REFERENCES {quote_identifier(r.parent)} "
-                    f"({r.parent_column})"
+                    f"({quote_identifier(r.child_column)}) "
+                    f"REFERENCES {quote_identifier(r.parent)} "
+                    f"({quote_identifier(r.parent_column)})"
                     for r in spec.relationships
                 ],
             )
