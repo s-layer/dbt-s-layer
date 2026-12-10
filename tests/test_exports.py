@@ -10,6 +10,7 @@ import signal
 import threading
 from typing import TYPE_CHECKING, Any, cast
 
+import duckdb
 import jinja2
 import pytest
 from metricflow.engine.metricflow_engine import MetricFlowEngine, MetricFlowQueryRequest
@@ -18,6 +19,7 @@ from metricflow_semantics.model.semantic_manifest_lookup import SemanticManifest
 from dbt_s_layer.errors import ExportRenderError
 from dbt_s_layer.exports import SUPPORTED_ADAPTERS, ExportModel, render_exports, sql_client_for
 from dbt_s_layer.project import load_project
+from dbt_s_layer.quoting import DIALECTS
 from dbt_s_layer.sentinels import postflight
 from tests.conftest import EXPORT_SETS
 
@@ -405,6 +407,19 @@ def test_a_reserved_entity_in_group_by_and_order_by_is_quoted(
     # The name never appears bare outside the comments metricflow writes.
     sql = "\n".join(line for line in body.splitlines() if not line.lstrip().startswith("--"))
     assert not re.search(r"(?<![\w\"`])order(?![\w\"`])", sql.replace(quoted, "_")), sql
+
+
+def test_duckdb_quotes_every_word_duckdb_reserves() -> None:
+    # `lambda` is reserved in DuckDB: `select lambda from t` is a parser error.
+    reserved = {
+        row[0]
+        for row in duckdb.sql(
+            "select keyword_name from duckdb_keywords() where keyword_category = 'reserved'"
+        ).fetchall()
+    }
+    assert "lambda" in reserved
+    unquoted = sorted(w for w in reserved if DIALECTS["duckdb"].quote(w) == w)
+    assert unquoted == []
 
 
 def test_unsupported_adapter(make_project: MakeProject) -> None:
