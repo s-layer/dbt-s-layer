@@ -168,6 +168,15 @@ def test_semantic_model_on_a_seed_or_snapshot(kind: str, make_project: MakeProje
     assert target.model_name == f"orders_{kind}"
 
 
+def test_semantic_model_without_ref_expression_still_maps(make_project: MakeProject) -> None:
+    # The generated ref() is built from the node, so the user's own expression is not needed.
+    def mutate(raw: dict[str, Any]) -> None:
+        raw["semantic_models"]["semantic_model.fx.orders"]["model"] = None
+
+    project_dir = _mutated_map(make_project, "core_new", mutate)
+    assert build_ref_map(load_project(project_dir))["orders"].node_id == "model.fx.orders"
+
+
 # --- failure cases: each gets its own test ----------------------------------
 
 
@@ -221,13 +230,6 @@ def test_semantic_model_missing_from_dbt_manifest(make_project: MakeProject) -> 
         del raw["semantic_models"]["semantic_model.fx.orders"]
 
     _assert_resolution_error(_mutated_map(make_project, "core_new", mutate), "manifest.json")
-
-
-def test_semantic_model_without_ref_expression(make_project: MakeProject) -> None:
-    def mutate(raw: dict[str, Any]) -> None:
-        raw["semantic_models"]["semantic_model.fx.orders"]["model"] = None
-
-    _assert_resolution_error(_mutated_map(make_project, "core_new", mutate), "ref()")
 
 
 def test_semantic_model_name_in_two_packages(make_project: MakeProject) -> None:
