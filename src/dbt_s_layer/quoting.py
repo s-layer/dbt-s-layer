@@ -96,17 +96,16 @@ _REDSHIFT = _words("""
     with without
 """)
 
-# https://duckdb.org/docs/sql/dialect/keywords_and_identifiers: duckdb_keywords()
-# where keyword_category = 'reserved'.
+# `select keyword_name from duckdb_keywords() where keyword_category = 'reserved'`,
+# the same on DuckDB 1.5.4, 1.5.6 and 2.0.0 (2026-10-26); `tests/test_exports.py`
+# checks it against the installed DuckDB.
 _DUCKDB = _words("""
     all analyse analyze and any array as asc asymmetric both case cast check collate column
-    constraint create current_catalog current_date current_role current_time
-    current_timestamp current_user default deferrable desc describe distinct do else end
-    except false fetch for foreign from grant group having in initially intersect into
-    lateral leading limit localtime localtimestamp not null offset on only or order pivot
-    pivot_longer pivot_wider placing primary qualify references returning select session_user
-    show some summarize symmetric table then to trailing true union unique unpivot user using
-    variadic when where window with
+    constraint create default deferrable desc describe distinct do else end except false
+    fetch for foreign from group having in initially intersect into lambda lateral leading
+    limit not null offset on only or order pivot pivot_longer pivot_wider placing primary
+    qualify references returning select show some summarize symmetric table then to trailing
+    true union unique unpivot using variadic when where window with
 """)
 
 # https://cloud.google.com/bigquery/docs/reference/standard-sql/lexical#reserved_keywords

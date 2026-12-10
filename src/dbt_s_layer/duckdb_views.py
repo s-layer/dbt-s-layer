@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dbt_s_layer.errors import SemanticViewError
+from dbt_s_layer.quoting import DIALECTS
 from dbt_s_layer.semantic_views import MetricRef, RenderedView, is_bare_identifier, scan_sql
 from dbt_s_layer.sentinels import escape_jinja, has_reserved_prefix, postflight
 from dbt_s_layer.snowflake import (
@@ -72,87 +73,8 @@ TAGS_SWITCH = (
 # What a table alias gets when its semantic model's name is a reserved word.
 ALIAS_SUFFIX = "_t"
 
-# `select keyword_name from duckdb_keywords() where keyword_category = 'reserved'`,
-# the same on DuckDB 1.5.4, 1.5.6 and 2.0.0 (2026-10-26).
-RESERVED_WORDS = frozenset(
-    [
-        "ALL",
-        "ANALYSE",
-        "ANALYZE",
-        "AND",
-        "ANY",
-        "ARRAY",
-        "AS",
-        "ASC",
-        "ASYMMETRIC",
-        "BOTH",
-        "CASE",
-        "CAST",
-        "CHECK",
-        "COLLATE",
-        "COLUMN",
-        "CONSTRAINT",
-        "CREATE",
-        "DEFAULT",
-        "DEFERRABLE",
-        "DESC",
-        "DESCRIBE",
-        "DISTINCT",
-        "DO",
-        "ELSE",
-        "END",
-        "EXCEPT",
-        "FALSE",
-        "FETCH",
-        "FOR",
-        "FOREIGN",
-        "FROM",
-        "GROUP",
-        "HAVING",
-        "IN",
-        "INITIALLY",
-        "INTERSECT",
-        "INTO",
-        "LAMBDA",
-        "LATERAL",
-        "LEADING",
-        "LIMIT",
-        "NOT",
-        "NULL",
-        "OFFSET",
-        "ON",
-        "ONLY",
-        "OR",
-        "ORDER",
-        "PIVOT",
-        "PIVOT_LONGER",
-        "PIVOT_WIDER",
-        "PLACING",
-        "PRIMARY",
-        "QUALIFY",
-        "REFERENCES",
-        "RETURNING",
-        "SELECT",
-        "SHOW",
-        "SOME",
-        "SUMMARIZE",
-        "SYMMETRIC",
-        "TABLE",
-        "THEN",
-        "TO",
-        "TRAILING",
-        "TRUE",
-        "UNION",
-        "UNIQUE",
-        "UNPIVOT",
-        "USING",
-        "VARIADIC",
-        "WHEN",
-        "WHERE",
-        "WINDOW",
-        "WITH",
-    ]
-)
+# The words DuckDB reserves, in upper case.
+RESERVED_WORDS = frozenset(word.upper() for word in DIALECTS["duckdb"].reserved)
 # Words inside exprs that are not columns although DuckDB does not reserve them.
 _EXPRESSION_KEYWORDS = RESERVED_WORDS | {
     "BETWEEN",
