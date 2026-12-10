@@ -256,8 +256,6 @@ class DbtSemanticModel(_ManifestModel):
     unique_id: str
     name: str
     package_name: str
-    # The user's own ref expression, e.g. `ref('orders')`.
-    model: str | None = None
     depends_on: DependsOn = DependsOn()
 
 

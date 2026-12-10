@@ -171,7 +171,6 @@ def test_dbt_manifest_loads(set_name: str, tmp_path: Path) -> None:
     assert "model.fx.orders" in manifest.nodes
     assert "semantic_model.fx.orders" in manifest.semantic_models
     orders = manifest.semantic_models["semantic_model.fx.orders"]
-    assert orders.model == "ref('orders')"
     assert orders.depends_on.nodes == ("model.fx.orders",)
 
 
