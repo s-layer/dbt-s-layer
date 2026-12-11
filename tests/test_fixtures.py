@@ -21,22 +21,22 @@ BASE_SETS = {
     "core_new": "dbt Core 1.",
     "core_legacy": "dbt Core 1.",
 }
-# Sets parsed from the export fixture projects (Phase 2).
+# Sets parsed from the export fixture projects.
 EXPORT_SETS = {
     "fusion_export": "Fusion 2.",
     "core_export": "dbt Core 1.",
 }
-# Sets parsed on a Snowflake target with dbt_semantic_view installed (Phase 4).
+# Sets parsed on a Snowflake target with dbt_semantic_view installed.
 SNOWFLAKE_SETS = {
     "fusion_snowflake": "Fusion 2.",
     "core_snowflake": "dbt Core 1.",
 }
-# Sets parsed on a Databricks target with dbt-databricks >= 1.12.0 (Phase 6).
+# Sets parsed on a Databricks target with dbt-databricks >= 1.12.0.
 DATABRICKS_SETS = {
     "fusion_databricks": "Fusion 2.",
     "core_databricks": "dbt Core 1.",
 }
-# Sets parsed on a DuckDB target with duckdb_semantic_views installed (Phase 7).
+# Sets parsed on a DuckDB target with duckdb_semantic_views installed.
 DUCKDB_SETS = {
     "fusion_duckdb": "Fusion 2.",
     "core_duckdb": "dbt Core 1.",

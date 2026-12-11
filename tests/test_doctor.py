@@ -406,7 +406,7 @@ def test_doctor_all_missing(
     assert "metricflow" in out
 
 
-# --- doctor --project-dir (CLI-05, CLI-03 Phase 1) ---------------------------
+# --- doctor --project-dir (CLI-05, CLI-03) ------------------------------------
 
 
 def _engines_ok(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -607,7 +607,7 @@ def test_doctor_cli_passes_output_dir(
     assert seen == [(project_dir, Path("models/x"))]
 
 
-# --- dbt_semantic_view (Phase 4) --------------------------------------------------------
+# --- dbt_semantic_view (Snowflake semantic views) ---------------------------------------
 
 
 def test_doctor_reports_missing_semantic_view_package_on_snowflake(
@@ -649,7 +649,7 @@ def test_doctor_says_nothing_about_the_package_off_snowflake(
     assert "dbt_semantic_view" not in capsys.readouterr().out
 
 
-# --- dbt-databricks metric views (Phase 6) ----------------------------------------------
+# --- dbt-databricks metric views ----------------------------------------------------------
 
 
 def _on_databricks(project_dir: Path, macros: dict[str, Any]) -> None:
@@ -688,7 +688,7 @@ def test_doctor_reports_the_metric_view_materialization(
     assert "OK  dbt-databricks metric views: installed" in capsys.readouterr().out
 
 
-# --- duckdb_semantic_views (Phase 7) ----------------------------------------------------
+# --- duckdb_semantic_views (DuckDB semantic views) ----------------------------------------
 
 
 def test_doctor_reports_a_missing_duckdb_package(

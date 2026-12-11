@@ -1,18 +1,18 @@
 """
 Environment diagnostics for dbt-s-layer.
 
-Phase 0 scope (per CONTEXT.md, revised at the Phase 0 close-out):
+Always:
 - Detects a dbt engine that can write `semantic_manifest.json`: dbt Fusion
   (as `dbtf`, or as `dbt` 2.x, which is how the Fusion installer names it) or
   dbt Core >= 1.7. dbt Core 1.12 parses both the legacy and the new YAML spec;
   Fusion only parses the new one.
 - Reports installed `metricflow` version via `importlib.metadata.version`
 
-With `--project-dir` (Phase 1): checks the project's parse artifacts exist, load,
-and are newer than its semantic YAML (CLI-05), and warns about semantic models
-the engine left out.
+With `--project-dir`: checks the project's parse artifacts exist, load, and are
+newer than its semantic YAML (CLI-05), and warns about semantic models the
+engine left out.
 
-With `--project-dir` or `--output-dir` (Phase 3): checks the output directory
+With `--project-dir` or `--output-dir`: checks the output directory
 (default `models/semantic` under the project) can be written, along with the
 parent directory `generate` stages files in.
 """

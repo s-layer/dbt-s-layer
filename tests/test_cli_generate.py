@@ -331,7 +331,7 @@ def test_check_on_stale_artifacts(project_dir: Path) -> None:
     assert "dbt parse" in result.output
 
 
-# --- semantic views (Phase 4) -----------------------------------------------------------
+# --- semantic views --------------------------------------------------------------------
 
 
 def test_generate_prints_render_warnings(project_dir: Path) -> None:

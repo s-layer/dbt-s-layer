@@ -291,7 +291,7 @@ def test_artifact_that_is_a_directory_is_invalid(tmp_path: Path) -> None:
     assert str(path) in str(exc.value)
 
 
-# --- macros (Phase 4: is dbt_semantic_view installed?) -----------------------
+# --- macros (is a semantic-view package installed?) --------------------------
 
 
 def test_dbt_manifest_macros_are_ids(tmp_path: Path) -> None:

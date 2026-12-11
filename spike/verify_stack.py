@@ -1,14 +1,14 @@
 """
-Stack verification spike for dbt-s-layer Phase 0.
+Stack verification spike for dbt-s-layer.
 
 Run: uv run python spike/verify_stack.py
-Commits a snapshot of what Phase 0 found so later phases can trust pins.
+Prints what the pinned stack resolves to, to check a pin bump against.
 
 This script is import-only — it does NOT parse a real manifest, run dbtf,
 or talk to the network. It verifies:
 
 1. Resolved versions of metricflow and pydantic (the only distributions we pin)
-2. That key import paths we rely on in later phases still exist:
+2. That key import paths dbt-s-layer relies on still exist:
    - metricflow_semantic_interfaces.implementations.semantic_manifest.PydanticSemanticManifest
    - metricflow_semantics.sql.sql_table.SqlTable (+ from_string classmethod)
    - metricflow.engine.metricflow_engine.MetricFlowEngine (+ explain method)
@@ -34,7 +34,7 @@ def probe() -> int:
     exit_code = 0
 
     print("=" * 60)
-    print("dbt-s-layer Phase 0 stack verification spike")
+    print("dbt-s-layer stack verification spike")
     print("=" * 60)
     print(f"Python: {sys.version}")
     print()

@@ -60,13 +60,6 @@ def test_sql_table_from_string_parses_two_part_name() -> None:
     assert table.table_name == "orders"
 
 
-def test_metricflow_engine_exposes_explain() -> None:
-    """MetricFlowEngine.explain is the export SQL entry point for Phase 2."""
-    from metricflow.engine.metricflow_engine import MetricFlowEngine
-
-    assert callable(MetricFlowEngine.explain)
-
-
 def test_plan_renderers_expose_the_column_hooks_quoting_overrides() -> None:
     """`dbt_s_layer.quoting` overrides these; a renamed one would silently stop quoting."""
     import inspect

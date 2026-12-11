@@ -4,7 +4,7 @@ Render one dbt model body per saved-query export (EXPRT-01, EXPRT-03).
 metricflow renders each saved query against a copy of the semantic manifest
 whose relations are sentinel tokens (see `sentinels`), so no warehouse is
 needed: the SQL client only names the dialect. Bodies are returned in memory;
-Phase 3 writes them to disk.
+`output` writes them to disk.
 """
 
 from __future__ import annotations

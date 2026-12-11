@@ -625,7 +625,7 @@ def test_duplicate_relations_ignore_schema_case(make_project: MakeProject) -> No
 
 
 def _engine_per_saved_query(project: SemanticProject, adapter: str | None = None) -> dict[str, str]:
-    """Phase 2's rendering: a fresh engine per saved query; saved query -> rewritten SQL."""
+    """Render with a fresh engine per saved query; saved query -> rewritten SQL."""
     from dbt_s_layer.sentinels import build_sentinel_table, rewrite
 
     adapter = adapter or project.dbt_manifest.metadata.adapter_type
