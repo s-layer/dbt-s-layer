@@ -414,8 +414,8 @@ def test_duckdb_quotes_every_word_duckdb_reserves() -> None:
     query = "select keyword_name from duckdb_keywords() where keyword_category = 'reserved'"
     reserved = {row[0] for row in duckdb.connect().execute(query).fetchall()}
     assert "lambda" in reserved
-    unquoted = sorted(w for w in reserved if DIALECTS["duckdb"].quote(w) == w)
-    assert unquoted == []
+    # Both ways: nothing DuckDB reserves goes unquoted, and nothing it doesn't is quoted.
+    assert reserved == DIALECTS["duckdb"].reserved
 
 
 def test_unsupported_adapter(make_project: MakeProject) -> None:

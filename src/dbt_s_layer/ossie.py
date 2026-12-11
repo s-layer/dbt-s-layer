@@ -21,6 +21,7 @@ from s_layer_semantic_formats import OSSIE_VERSION, SLayerValidationError, write
 from dbt_s_layer.duckdb_views import qualify
 from dbt_s_layer.errors import SemanticViewError, SLayerBlockError
 from dbt_s_layer.semantic_views import (
+    APPROXIMATE_PERCENTILE,
     DerivedMetricSpec,
     DimensionSpec,
     MetricRef,
@@ -40,6 +41,8 @@ if TYPE_CHECKING:
 # dialect, so DuckDB (and any other adapter) writes ANSI_SQL, as dbt Core does.
 DIALECTS = {"snowflake": "SNOWFLAKE", "databricks": "DATABRICKS"}
 ANSI_SQL = "ANSI_SQL"
+# The adapter each named dialect belongs to.
+_ADAPTERS = {dialect: adapter for adapter, dialect in DIALECTS.items()}
 
 Node = dict[str, object]
 
@@ -179,7 +182,9 @@ class _Writer:
             self._skip(metric.name, f"an approximate percentile has no {self.dialect} form")
             return None
         # Each adapter's builder has already refused the approximate variant it lacks.
-        return aggregate_sql(metric, expr, "APPROX_PERCENTILE")
+        adapter = _ADAPTERS.get(self.dialect)
+        approximate = APPROXIMATE_PERCENTILE[adapter] if adapter is not None else ""
+        return aggregate_sql(metric, expr, approximate)
 
     def metric(self, metric: MetricSpec) -> Node | None:
         if metric.non_additive is not None:

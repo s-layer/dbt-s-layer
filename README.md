@@ -132,7 +132,8 @@ METRICS (
   warning.
 - **Keys and relationships.** Primary and unique entities become `PRIMARY KEY` and `UNIQUE`, and
   each join a `RELATIONSHIPS` entry. Snowflake keys must be columns, so an entity whose `expr` is
-  an expression is neither a key nor a join (with a warning).
+  an expression is neither a key nor a join (with a warning). A key column named like a Snowflake
+  keyword is quoted, as described under Descriptions.
 - **Dimensions.** Every dimension of every table, plus its primary, unique and foreign entities,
   each as `<table>.<name> AS <expr>`.
 - **Metrics.** The semantic model's own simple metrics (`sum`, `min`, `max`, `average`, `count`,

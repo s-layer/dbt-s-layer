@@ -25,7 +25,7 @@ _No unreleased changes yet._
   (its first release on DuckDB 2.0) instead of at a commit.
 - DuckDB export SQL no longer quotes 11 words that DuckDB does not reserve, such as `user`,
   `grant` and `current_date`. Export models that use them as column names or aliases change
-  on the next `generate`; the SQL means the same.
+  on the next `generate`, and still return the same results.
 
 ### Fixed
 
@@ -35,7 +35,7 @@ _No unreleased changes yet._
 - DuckDB export SQL quotes a column named `lambda`, which DuckDB reserves. The export list of
   DuckDB reserved words now matches DuckDB's own, and the semantic views read the same list.
 - `generate` no longer refuses a semantic model whose `manifest.json` entry has no `ref()`
-  expression; the generated `ref()` is built from the model node it reads.
+  expression. dbt-s-layer writes the `ref()` from the model node, so it never needed that expression.
 - `dbt-s-layer doctor` and the pre-commit hook accept dbt v2 installed with
   `pip install dbt-oss`, the Apache-2.0 distribution (and what
   `pip install dbt-core` installs from dbt-core 2.0 on). Its `dbt --version` prints
