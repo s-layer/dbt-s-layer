@@ -554,7 +554,7 @@ The `dbt-s-layer` hook regenerates the models when you commit a change to your s
 ```yaml
 repos:
   - repo: https://github.com/s-layer/dbt-s-layer
-    rev: v1.0.0
+    rev: v1.1.0
     hooks:
       - id: dbt-s-layer
 ```

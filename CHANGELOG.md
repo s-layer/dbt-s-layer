@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+_No unreleased changes yet._
+
+## [1.1.0] - 2026-12-11
+
 ### Added
 
 - `dbt-s-layer export-ossie` writes each generated semantic view as an Apache Ossie 0.1.1
@@ -19,6 +23,9 @@ All notable changes to this project are documented here. The format follows
 
 - The README installs the `duckdb_semantic_views` dbt package at its release tag `v0.4.0`
   (its first release on DuckDB 2.0) instead of at a commit.
+- DuckDB export SQL no longer quotes 11 words that DuckDB does not reserve, such as `user`,
+  `grant` and `current_date`. Export models that use them as column names or aliases change
+  on the next `generate`; the SQL means the same.
 
 ### Fixed
 
@@ -84,5 +91,6 @@ The first release. It needs Python 3.11 or later and pins metricflow 0.213.0.
 - Cumulative and conversion metrics, metric filters, and some percentile kinds are left out of
   semantic and metric views (see the README).
 
-[Unreleased]: https://github.com/s-layer/dbt-s-layer/compare/v1.0.0...develop
+[Unreleased]: https://github.com/s-layer/dbt-s-layer/compare/v1.1.0...develop
+[1.1.0]: https://github.com/s-layer/dbt-s-layer/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/s-layer/dbt-s-layer/releases/tag/v1.0.0
