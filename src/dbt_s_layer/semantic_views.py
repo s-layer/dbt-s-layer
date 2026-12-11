@@ -312,6 +312,64 @@ def unsupported_percentile(adapter: str, percentile: PercentileSpec) -> str | No
     return None
 
 
+SIMPLE_AGGREGATIONS = {
+    "sum": "SUM({})",
+    "min": "MIN({})",
+    "max": "MAX({})",
+    "average": "AVG({})",
+    "count": "COUNT({})",
+    "count_distinct": "COUNT(DISTINCT {})",
+    "sum_boolean": "SUM(CASE WHEN {} THEN 1 ELSE 0 END)",
+}
+# Each semantic-view adapter's approximate percentile, called as `f(expr, value)`;
+# metricflow's renderers use the same functions.
+APPROXIMATE_PERCENTILE = {
+    "databricks": "APPROX_PERCENTILE",
+    "duckdb": "APPROX_QUANTILE",
+    "snowflake": "APPROX_PERCENTILE",
+}
+
+
+def aggregate_sql(metric: MetricSpec, expr: str, approximate_function: str) -> str:
+    """
+    Return the SQL that aggregates `expr` the way `metric` does.
+
+    A percentile metric must have its value, and the caller must have checked
+    that the dialect computes its variant (`unsupported_percentile`).
+    `approximate_function` is the dialect's approximate percentile.
+    """
+    if metric.agg != "percentile":
+        return SIMPLE_AGGREGATIONS[metric.agg].format(expr)
+    percentile = metric.percentile
+    if percentile is None:
+        raise ValueError(f"percentile metric {metric.name!r} has no percentile value")
+    # Seven significant digits: Fusion stores `0.9` as the float32 0.8999999761581421.
+    value = f"{percentile.value:.7g}"
+    if percentile.approximate:
+        return f"{approximate_function}({expr}, {value})"
+    function = "PERCENTILE_DISC" if percentile.discrete else "PERCENTILE_CONT"
+    return f"{function}({value}) WITHIN GROUP (ORDER BY {expr})"
+
+
+def view_aggregate(view: str, metric: MetricSpec, expr: str, adapter: str) -> str:
+    """
+    Return `aggregate_sql` in `adapter`'s dialect, for its semantic view.
+
+    Raises `SemanticViewError` for a percentile metric with no value, or one
+    whose variant `adapter` cannot compute; the builder leaves both out, so only
+    a hand-built spec reaches them.
+    """
+    reason = None
+    if metric.agg == "percentile":
+        if metric.percentile is None:
+            reason = "it has no percentile value"
+        else:
+            reason = unsupported_percentile(adapter, metric.percentile)
+    if reason is not None:
+        raise SemanticViewError(f"sem__{view}: metric {metric.name!r}: {reason}.")
+    return aggregate_sql(metric, expr, APPROXIMATE_PERCENTILE[adapter])
+
+
 class _Builder:
     def __init__(self, project: SemanticProject, adapter: str) -> None:
         self.adapter = adapter

@@ -171,7 +171,6 @@ def test_dbt_manifest_loads(set_name: str, tmp_path: Path) -> None:
     assert "model.fx.orders" in manifest.nodes
     assert "semantic_model.fx.orders" in manifest.semantic_models
     orders = manifest.semantic_models["semantic_model.fx.orders"]
-    assert orders.model == "ref('orders')"
     assert orders.depends_on.nodes == ("model.fx.orders",)
 
 
@@ -292,7 +291,7 @@ def test_artifact_that_is_a_directory_is_invalid(tmp_path: Path) -> None:
     assert str(path) in str(exc.value)
 
 
-# --- macros (Phase 4: is dbt_semantic_view installed?) -----------------------
+# --- macros (is a semantic-view package installed?) --------------------------
 
 
 def test_dbt_manifest_macros_are_ids(tmp_path: Path) -> None:

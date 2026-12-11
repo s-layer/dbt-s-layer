@@ -29,7 +29,7 @@ SET_PROJECTS = {
     "fusion_duckdb": "duckdb_spec",
     "core_duckdb": "duckdb_legacy",
 }
-# Sets the Phase 1 loader tests run over.
+# Sets the loader tests run over.
 ARTIFACT_SETS = ("fusion_new", "core_new", "core_legacy")
 # Sets parsed from the export fixture projects, with a package and versioned models.
 EXPORT_SETS = ("fusion_export", "core_export")

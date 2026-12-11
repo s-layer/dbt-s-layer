@@ -28,10 +28,16 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from dbt_s_layer.errors import SemanticViewError
-from dbt_s_layer.semantic_views import MetricRef, RenderedView, is_bare_identifier, scan_sql
+from dbt_s_layer.quoting import DIALECTS
+from dbt_s_layer.semantic_views import (
+    MetricRef,
+    RenderedView,
+    is_bare_identifier,
+    scan_sql,
+    view_aggregate,
+)
 from dbt_s_layer.sentinels import escape_jinja, has_reserved_prefix, postflight
 from dbt_s_layer.snowflake import (
-    SIMPLE_AGGREGATIONS,
     check_tag_values,
     column_reference_indexes,
     is_significant,
@@ -72,87 +78,8 @@ TAGS_SWITCH = (
 # What a table alias gets when its semantic model's name is a reserved word.
 ALIAS_SUFFIX = "_t"
 
-# `select keyword_name from duckdb_keywords() where keyword_category = 'reserved'`,
-# the same on DuckDB 1.5.4, 1.5.6 and 2.0.0 (2026-10-26).
-RESERVED_WORDS = frozenset(
-    [
-        "ALL",
-        "ANALYSE",
-        "ANALYZE",
-        "AND",
-        "ANY",
-        "ARRAY",
-        "AS",
-        "ASC",
-        "ASYMMETRIC",
-        "BOTH",
-        "CASE",
-        "CAST",
-        "CHECK",
-        "COLLATE",
-        "COLUMN",
-        "CONSTRAINT",
-        "CREATE",
-        "DEFAULT",
-        "DEFERRABLE",
-        "DESC",
-        "DESCRIBE",
-        "DISTINCT",
-        "DO",
-        "ELSE",
-        "END",
-        "EXCEPT",
-        "FALSE",
-        "FETCH",
-        "FOR",
-        "FOREIGN",
-        "FROM",
-        "GROUP",
-        "HAVING",
-        "IN",
-        "INITIALLY",
-        "INTERSECT",
-        "INTO",
-        "LAMBDA",
-        "LATERAL",
-        "LEADING",
-        "LIMIT",
-        "NOT",
-        "NULL",
-        "OFFSET",
-        "ON",
-        "ONLY",
-        "OR",
-        "ORDER",
-        "PIVOT",
-        "PIVOT_LONGER",
-        "PIVOT_WIDER",
-        "PLACING",
-        "PRIMARY",
-        "QUALIFY",
-        "REFERENCES",
-        "RETURNING",
-        "SELECT",
-        "SHOW",
-        "SOME",
-        "SUMMARIZE",
-        "SYMMETRIC",
-        "TABLE",
-        "THEN",
-        "TO",
-        "TRAILING",
-        "TRUE",
-        "UNION",
-        "UNIQUE",
-        "UNPIVOT",
-        "USING",
-        "VARIADIC",
-        "WHEN",
-        "WHERE",
-        "WINDOW",
-        "WITH",
-    ]
-)
+# The words DuckDB reserves, in upper case.
+RESERVED_WORDS = frozenset(word.upper() for word in DIALECTS["duckdb"].reserved)
 # Words inside exprs that are not columns although DuckDB does not reserve them.
 _EXPRESSION_KEYWORDS = RESERVED_WORDS | {
     "BETWEEN",
@@ -418,27 +345,6 @@ class _Renderer:
             members.append(_Member("dimension", name, line, dimension))
         return members
 
-    def aggregate(self, metric: MetricSpec, expr: str) -> str:
-        if metric.agg != "percentile":
-            return SIMPLE_AGGREGATIONS[metric.agg].format(expr)
-        percentile = metric.percentile
-        if percentile is None:
-            raise SemanticViewError(
-                f"sem__{self.view}: percentile metric {metric.name!r} has no percentile value."
-            )
-        # Seven significant digits: Fusion stores `0.9` as the float32 0.8999999761581421.
-        value = f"{percentile.value:.7g}"
-        if percentile.approximate:
-            if percentile.discrete:
-                raise SemanticViewError(
-                    f"sem__{self.view}: metric {metric.name!r} is an approximate discrete "
-                    "percentile, which DuckDB does not support."
-                )
-            # metricflow's DuckDB renderer uses the same function.
-            return f"APPROX_QUANTILE({expr}, {value})"
-        function = "PERCENTILE_DISC" if percentile.discrete else "PERCENTILE_CONT"
-        return f"{function}({value}) WITHIN GROUP (ORDER BY {expr})"
-
     def metrics(self, dimensions: set[str]) -> list[_Member]:
         members: list[_Member] = []
         for metric in self.spec.metrics:
@@ -461,7 +367,7 @@ class _Renderer:
             private = "PRIVATE " if metric.private else ""
             line = (
                 f"  {private}{place.alias}.{quote_name(metric.name)}{non_additive} AS "
-                f"{self.aggregate(metric, expr)}{_comment(metric.comment)}"
+                f"{view_aggregate(self.view, metric, expr, 'duckdb')}{_comment(metric.comment)}"
                 f"{_s_layer(metric.s_layer, metric.label)}"
             )
             members.append(_Member("metric", metric.name, line, metric))

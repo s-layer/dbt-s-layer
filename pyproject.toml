@@ -1,6 +1,6 @@
 [project]
 name = "dbt-s-layer"
-version = "1.0.0"
+version = "1.1.0"
 description = "dbt Cloud semantic-layer features for dbt Core / Fusion users"
 readme = "README.md"
 license = "Apache-2.0"

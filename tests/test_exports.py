@@ -10,6 +10,7 @@ import signal
 import threading
 from typing import TYPE_CHECKING, Any, cast
 
+import duckdb
 import jinja2
 import pytest
 from metricflow.engine.metricflow_engine import MetricFlowEngine, MetricFlowQueryRequest
@@ -18,6 +19,7 @@ from metricflow_semantics.model.semantic_manifest_lookup import SemanticManifest
 from dbt_s_layer.errors import ExportRenderError
 from dbt_s_layer.exports import SUPPORTED_ADAPTERS, ExportModel, render_exports, sql_client_for
 from dbt_s_layer.project import load_project
+from dbt_s_layer.quoting import DIALECTS
 from dbt_s_layer.sentinels import postflight
 from tests.conftest import EXPORT_SETS
 
@@ -407,6 +409,15 @@ def test_a_reserved_entity_in_group_by_and_order_by_is_quoted(
     assert not re.search(r"(?<![\w\"`])order(?![\w\"`])", sql.replace(quoted, "_")), sql
 
 
+def test_duckdb_quotes_every_word_duckdb_reserves() -> None:
+    # `lambda` is reserved in DuckDB: `select lambda from t` is a parser error.
+    query = "select keyword_name from duckdb_keywords() where keyword_category = 'reserved'"
+    reserved = {row[0] for row in duckdb.connect().execute(query).fetchall()}
+    assert "lambda" in reserved
+    # Both ways: nothing DuckDB reserves goes unquoted, and nothing it doesn't is quoted.
+    assert reserved == DIALECTS["duckdb"].reserved
+
+
 def test_unsupported_adapter(make_project: MakeProject) -> None:
     project = load_project(make_project("core_export"))
     with pytest.raises(ExportRenderError, match=r"'sqlserver'.*snowflake"):
@@ -610,7 +621,7 @@ def test_duplicate_relations_ignore_schema_case(make_project: MakeProject) -> No
 
 
 def _engine_per_saved_query(project: SemanticProject, adapter: str | None = None) -> dict[str, str]:
-    """Phase 2's rendering: a fresh engine per saved query; saved query -> rewritten SQL."""
+    """Render with a fresh engine per saved query; saved query -> rewritten SQL."""
     from dbt_s_layer.sentinels import build_sentinel_table, rewrite
 
     adapter = adapter or project.dbt_manifest.metadata.adapter_type

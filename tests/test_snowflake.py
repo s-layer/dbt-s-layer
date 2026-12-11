@@ -364,6 +364,44 @@ def test_reserved_names_are_quoted_everywhere() -> None:
     assert '  "VALUES" AS "ORDER"."SELECT" * 2\n' in body
 
 
+def _reserved_keys_body() -> str:
+    # `PRIMARY KEY (order)` and `REFERENCES orders (order)` are syntax errors on Snowflake.
+    spec = SemanticViewSpec(
+        name="order_items",
+        tables=(
+            replace(ITEMS, primary_key="select"),
+            replace(ORDERS, primary_key="order", unique_keys=("group",)),
+        ),
+        relationships=(
+            RelationshipSpec(
+                name="order_items_to_orders",
+                child="order_items",
+                child_column="order",
+                parent="orders",
+                parent_column="order",
+            ),
+        ),
+        dimensions=(DimensionSpec(table="orders", name="status", expr="status"),),
+        metrics=(),
+    )
+    return _body(spec)
+
+
+def test_a_reserved_primary_key_is_quoted() -> None:
+    body = _reserved_keys_body()
+    assert '    PRIMARY KEY ("SELECT"),\n' in body
+    assert '    PRIMARY KEY ("ORDER")\n' in body
+
+
+def test_a_reserved_unique_key_is_quoted() -> None:
+    assert '    UNIQUE ("GROUP")\n' in _reserved_keys_body()
+
+
+def test_reserved_relationship_columns_are_quoted() -> None:
+    line = '  order_items_to_orders AS order_items ("ORDER") REFERENCES orders ("ORDER")\n'
+    assert line in _reserved_keys_body()
+
+
 @pytest.mark.parametrize(
     ("text", "literal"),
     [

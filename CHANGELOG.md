@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+_No unreleased changes yet._
+
+## [1.1.0] - 2026-12-11
+
 ### Added
 
 - `dbt-s-layer export-ossie` writes each generated semantic view as an Apache Ossie 0.1.1
@@ -19,9 +23,19 @@ All notable changes to this project are documented here. The format follows
 
 - The README installs the `duckdb_semantic_views` dbt package at its release tag `v0.4.0`
   (its first release on DuckDB 2.0) instead of at a commit.
+- DuckDB export SQL no longer quotes 11 words that DuckDB does not reserve, such as `user`,
+  `grant` and `current_date`. Export models that use them as column names or aliases change
+  on the next `generate`, and still return the same results.
 
 ### Fixed
 
+- Snowflake semantic views quote a primary key, unique key or relationship column that is a
+  reserved word (`order`, `group`), as they already did for table and member names. It was
+  written bare, so Snowflake rejected the DDL.
+- DuckDB export SQL quotes a column named `lambda`, which DuckDB reserves. The export list of
+  DuckDB reserved words now matches DuckDB's own, and the semantic views read the same list.
+- `generate` no longer refuses a semantic model whose `manifest.json` entry has no `ref()`
+  expression. dbt-s-layer writes the `ref()` from the model node, so it never needed that expression.
 - `dbt-s-layer doctor` and the pre-commit hook accept dbt v2 installed with
   `pip install dbt-oss`, the Apache-2.0 distribution (and what
   `pip install dbt-core` installs from dbt-core 2.0 on). Its `dbt --version` prints
@@ -77,5 +91,6 @@ The first release. It needs Python 3.11 or later and pins metricflow 0.213.0.
 - Cumulative and conversion metrics, metric filters, and some percentile kinds are left out of
   semantic and metric views (see the README).
 
-[Unreleased]: https://github.com/s-layer/dbt-s-layer/compare/v1.0.0...develop
+[Unreleased]: https://github.com/s-layer/dbt-s-layer/compare/v1.1.0...develop
+[1.1.0]: https://github.com/s-layer/dbt-s-layer/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/s-layer/dbt-s-layer/releases/tag/v1.0.0
