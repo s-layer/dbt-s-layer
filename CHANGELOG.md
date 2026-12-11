@@ -22,6 +22,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Snowflake semantic views quote a primary key, unique key or relationship column that is a
+  reserved word (`order`, `group`), as they already did for table and member names. It was
+  written bare, so Snowflake rejected the DDL.
+- DuckDB export SQL quotes a column named `lambda`, which DuckDB reserves. The export list of
+  DuckDB reserved words now matches DuckDB's own, and the semantic views read the same list.
+- `generate` no longer refuses a semantic model whose `manifest.json` entry has no `ref()`
+  expression; the generated `ref()` is built from the model node it reads.
 - `dbt-s-layer doctor` and the pre-commit hook accept dbt v2 installed with
   `pip install dbt-oss`, the Apache-2.0 distribution (and what
   `pip install dbt-core` installs from dbt-core 2.0 on). Its `dbt --version` prints
