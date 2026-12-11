@@ -411,12 +411,8 @@ def test_a_reserved_entity_in_group_by_and_order_by_is_quoted(
 
 def test_duckdb_quotes_every_word_duckdb_reserves() -> None:
     # `lambda` is reserved in DuckDB: `select lambda from t` is a parser error.
-    reserved = {
-        row[0]
-        for row in duckdb.sql(
-            "select keyword_name from duckdb_keywords() where keyword_category = 'reserved'"
-        ).fetchall()
-    }
+    query = "select keyword_name from duckdb_keywords() where keyword_category = 'reserved'"
+    reserved = {row[0] for row in duckdb.connect().execute(query).fetchall()}
     assert "lambda" in reserved
     unquoted = sorted(w for w in reserved if DIALECTS["duckdb"].quote(w) == w)
     assert unquoted == []

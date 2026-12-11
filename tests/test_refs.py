@@ -24,6 +24,8 @@ EXPECTED_KEYS = {
     "core_new": ["order_items", "orders"],
     "core_legacy": ["order_items", "orders"],
 }
+
+
 def _mutated_map(
     make_project: MakeProject, set_name: str, mutate: Callable[[dict[str, Any]], None]
 ) -> Path:
