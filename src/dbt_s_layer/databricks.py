@@ -25,9 +25,9 @@ from s_layer_semantic_formats import (
 )
 
 from dbt_s_layer.errors import SemanticViewError, SLayerBlockError
-from dbt_s_layer.semantic_views import MetricRef, RenderedView, is_bare_identifier
+from dbt_s_layer.semantic_views import MetricRef, RenderedView, is_bare_identifier, view_aggregate
 from dbt_s_layer.sentinels import escape_jinja, has_reserved_prefix, jinja_literal, postflight
-from dbt_s_layer.snowflake import SIMPLE_AGGREGATIONS, column_references, member_name
+from dbt_s_layer.snowflake import column_references, member_name
 
 if TYPE_CHECKING:
     from s_layer_semantic_formats import SemanticFormat
@@ -245,29 +245,8 @@ def _joins(
     return lines
 
 
-def _aggregate(view: str, metric: MetricSpec, expr: str) -> str:
-    if metric.agg != "percentile":
-        return SIMPLE_AGGREGATIONS[metric.agg].format(expr)
-    percentile = metric.percentile
-    if percentile is None:
-        raise SemanticViewError(
-            f"sem__{view}: percentile metric {metric.name!r} has no percentile value."
-        )
-    # Seven significant digits: Fusion stores `0.9` as the float32 0.8999999761581421.
-    value = f"{percentile.value:.7g}"
-    if percentile.approximate:
-        if not percentile.discrete:
-            raise SemanticViewError(
-                f"sem__{view}: metric {metric.name!r} is an approximate continuous percentile, "
-                "which Databricks does not support."
-            )
-        return f"APPROX_PERCENTILE({expr}, {value})"
-    function = "PERCENTILE_DISC" if percentile.discrete else "PERCENTILE_CONT"
-    return f"{function}({value}) WITHIN GROUP (ORDER BY {expr})"
-
-
 def _measure(view: str, metric: MetricSpec, place: _Place) -> _Element:
-    shown = _aggregate(view, metric, _column(place, metric.expr))
+    shown = view_aggregate(view, metric, _column(place, metric.expr), "databricks")
     lines = _item(
         metric.name, shown, label=metric.label, comment=metric.comment, s_layer=metric.s_layer
     )

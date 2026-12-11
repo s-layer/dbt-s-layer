@@ -27,11 +27,11 @@ from dbt_s_layer.semantic_views import (
     MetricSpec,
     SemanticViewSpec,
     _Builder,  # pyright: ignore[reportPrivateUsage]
+    aggregate_sql,
     is_bare_identifier,
     scan_sql,
     view_renderer,
 )
-from dbt_s_layer.snowflake import SIMPLE_AGGREGATIONS
 
 if TYPE_CHECKING:
     from dbt_s_layer.project import SemanticProject
@@ -171,22 +171,15 @@ class _Writer:
         ]
 
     def aggregate(self, metric: MetricSpec, expr: str) -> str | None:
-        if metric.agg != "percentile":
-            return SIMPLE_AGGREGATIONS[metric.agg].format(expr)
         percentile = metric.percentile
-        if percentile is None:
+        if metric.agg == "percentile" and percentile is None:
             self._skip(metric.name, "it has no percentile value")
             return None
-        # Seven significant digits: Fusion stores `0.9` as the float32 0.8999999761581421.
-        value = f"{percentile.value:.7g}"
-        if not percentile.approximate:
-            function = "PERCENTILE_DISC" if percentile.discrete else "PERCENTILE_CONT"
-            return f"{function}({value}) WITHIN GROUP (ORDER BY {expr})"
-        if self.dialect in (DIALECTS["snowflake"], DIALECTS["databricks"]):
-            # Each adapter's builder has already refused the variant it lacks.
-            return f"APPROX_PERCENTILE({expr}, {value})"
-        self._skip(metric.name, f"an approximate percentile has no {self.dialect} form")
-        return None
+        if percentile is not None and percentile.approximate and self.dialect == ANSI_SQL:
+            self._skip(metric.name, f"an approximate percentile has no {self.dialect} form")
+            return None
+        # Each adapter's builder has already refused the approximate variant it lacks.
+        return aggregate_sql(metric, expr, "APPROX_PERCENTILE")
 
     def metric(self, metric: MetricSpec) -> Node | None:
         if metric.non_additive is not None:

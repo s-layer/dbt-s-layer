@@ -22,7 +22,14 @@ from s_layer_semantic_formats import (
 
 from dbt_s_layer.errors import SemanticViewError, SLayerBlockError
 from dbt_s_layer.quoting import DIALECTS
-from dbt_s_layer.semantic_views import DimensionSpec, MetricRef, SqlToken, scan_sql
+from dbt_s_layer.semantic_views import (
+    SIMPLE_AGGREGATIONS,
+    DimensionSpec,
+    MetricRef,
+    SqlToken,
+    scan_sql,
+    view_aggregate,
+)
 from dbt_s_layer.sentinels import escape_jinja, postflight
 
 if TYPE_CHECKING:
@@ -101,16 +108,6 @@ _DATE_PART_FIRST = frozenset(
 )
 # The second word of a two-word type name, as in `::double precision`.
 _TYPE_SECOND_WORDS = frozenset(["PRECISION", "VARYING"])
-
-SIMPLE_AGGREGATIONS = {
-    "sum": "SUM({})",
-    "min": "MIN({})",
-    "max": "MAX({})",
-    "average": "AVG({})",
-    "count": "COUNT({})",
-    "count_distinct": "COUNT(DISTINCT {})",
-    "sum_boolean": "SUM(CASE WHEN {} THEN 1 ELSE 0 END)",
-}
 
 
 def quote_identifier(name: str) -> str:
@@ -241,28 +238,6 @@ def _dimension(dimension: DimensionSpec) -> str:
     return f"  {name} AS {_expr(dimension.expr)}{slots}{_comment(dimension.comment)}"
 
 
-def _aggregate(view: str, metric: MetricSpec) -> str:
-    expr = _expr(metric.expr)
-    if metric.agg != "percentile":
-        return SIMPLE_AGGREGATIONS[metric.agg].format(expr)
-    percentile = metric.percentile
-    if percentile is None:
-        raise SemanticViewError(
-            f"sem__{view}: percentile metric {metric.name!r} has no percentile value."
-        )
-    # Seven significant digits: Fusion stores `0.9` as the float32 0.8999999761581421.
-    value = f"{percentile.value:.7g}"
-    if percentile.approximate:
-        if percentile.discrete:
-            raise SemanticViewError(
-                f"sem__{view}: metric {metric.name!r} is an approximate discrete percentile, "
-                "which Snowflake does not support."
-            )
-        return f"APPROX_PERCENTILE({expr}, {value})"
-    function = "PERCENTILE_DISC" if percentile.discrete else "PERCENTILE_CONT"
-    return f"{function}({value}) WITHIN GROUP (ORDER BY {expr})"
-
-
 def _metric(view: str, metric: MetricSpec) -> str:
     private = "PRIVATE " if metric.private else ""
     non_additive = ""
@@ -271,7 +246,7 @@ def _metric(view: str, metric: MetricSpec) -> str:
         dimension = _qualified(metric.table, metric.non_additive.dimension)
         non_additive = f" NON ADDITIVE BY ({dimension} {order})"
     name = _qualified(metric.table, metric.name)
-    aggregate = _aggregate(view, metric)
+    aggregate = view_aggregate(view, metric, _expr(metric.expr), "snowflake")
     slots = _s_layer(metric.s_layer, metric.label)
     return f"  {private}{name}{non_additive} AS {aggregate}{slots}{_comment(metric.comment)}"
 
