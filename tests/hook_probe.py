@@ -8,9 +8,9 @@ did instead of timing it. Each event is one JSON line appended to the file named
 - `start`: this process began.
 - `parse`: the hook started `dbt parse`; `metricflow` says whether metricflow had been
   imported by then (the parse is meant to run while metricflow loads).
-- `setup`: a `MetricFlowEngine` was built (the set-up costs about 1.4 s on 100
-  semantic models, 05-RESEARCH finding 2).
+- `setup`: a `MetricFlowEngine` was built.
 - `explain_all`: the saved queries were handed to `jobs` processes.
+- `pool`: a process pool of `max_workers` workers was started for them.
 - `explain`: one saved query was explained.
 
 Usage: python tests/hook_probe.py ARGS... (the arguments of `python -m dbt_s_layer`).
@@ -65,9 +65,15 @@ def _patch_exports() -> None:
         _record("explain_all", jobs=jobs, saved_queries=len(saved_queries))
         return explain_all(shared, saved_queries, jobs)
 
+    class RecordedPool(exports.ProcessPoolExecutor):
+        def __init__(self, max_workers: int | None = None, *args: Any, **kwargs: Any) -> None:
+            _record("pool", max_workers=max_workers)
+            super().__init__(max_workers, *args, **kwargs)
+
     engine.__init__ = recorded_init
     engine.explain = recorded_explain
     exports._explain_all = recorded_explain_all
+    exports.ProcessPoolExecutor = RecordedPool
 
 
 class _PatchAfterExec(Loader):

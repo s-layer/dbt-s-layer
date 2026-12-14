@@ -14,8 +14,8 @@ that set the time, which 05-RESEARCH measured on this project, on every run:
 - one `dbt parse`, started before metricflow loads (each extra dbt Core start-up is
   3.2 s; loading metricflow is about a second, which the parse runs alongside),
 - one `MetricFlowEngine` set-up (an engine per saved query took `generate` to 34 s),
-- each saved query explained once, in forked workers, one per CPU up to 8 (one
-  process takes about 4 s for all 50).
+- each saved query explained once, in a pool of forked workers, one per CPU up to 8
+  (one process takes about 4 s for all 50).
 
 The hook runs through tests/hook_probe.py, which records that work as it happens, and
 `dbt` through a shell script that logs each call. With dbt Core the hook takes 10 to 12 s
@@ -28,6 +28,7 @@ runs both in its `engines` job, where a skip fails the run (tests/ci_skips.py).
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
 import shlex
 import subprocess
@@ -39,6 +40,7 @@ from typing import Any
 import pytest
 from scripts.make_scale_project import write_project
 
+from dbt_s_layer.exports import JOBS_ENV
 from tests.engines import ENV, find_engine
 from tests.hook_probe import LOG_ENV
 
@@ -70,7 +72,7 @@ class _Hook:
             shim.chmod(0o755)
         self._dbt = shims / "dbt"
         # The default worker count, not one set where the tests run.
-        self._env = {k: v for k, v in ENV.items() if k != "DBT_S_LAYER_JOBS"}
+        self._env = {k: v for k, v in ENV.items() if k != JOBS_ENV}
         self._env[LOG_ENV] = str(self._probe_log)
         self._env["PATH"] = os.pathsep.join([str(shims), ENV.get("PATH", "")])
 
@@ -100,9 +102,15 @@ class _Hook:
 
 
 def _expected_jobs() -> int:
-    from dbt_s_layer import exports
+    """
+    How many workers the hook should explain the saved queries in, without `JOBS_ENV`.
 
-    return exports.worker_count(SAVED_QUERIES)
+    Worked out here, not by `worker_count`, so a change to its default fails this test:
+    one per CPU, at most 8, where processes can be forked (Linux, macOS).
+    """
+    if "fork" not in multiprocessing.get_all_start_methods():
+        return 1
+    return min(os.cpu_count() or 1, 8)
 
 
 def _assert_work(events: list[dict[str, Any]], dbt_calls: list[str], jobs: int) -> None:
@@ -111,33 +119,37 @@ def _assert_work(events: list[dict[str, Any]], dbt_calls: list[str], jobs: int) 
     for event in events:
         by_event.setdefault(event["event"], []).append(event)
 
-    (start,) = by_event["start"]
-    hook = start["pid"]
+    def only(name: str) -> dict[str, Any]:
+        found = by_event.get(name, [])
+        assert len(found) == 1, f"{len(found)} {name!r} events, expected one"
+        return found[0]
+
+    hook = only("start")["pid"]
 
     assert len(dbt_calls) == 1, dbt_calls
     assert dbt_calls[0].split()[0] == "parse", dbt_calls
-    (parse,) = by_event["parse"]
-    assert parse["pid"] == hook
-    assert parse["metricflow"] is False, "metricflow was imported before dbt parse started"
+    assert only("parse")["metricflow"] is False, "metricflow was imported before dbt parse started"
 
-    setups = by_event["setup"]
+    setups = by_event.get("setup", [])
     assert [s["pid"] for s in setups] == [hook], f"{len(setups)} MetricFlowEngine set-ups"
 
-    (explain_all,) = by_event["explain_all"]
+    explain_all = only("explain_all")
     assert explain_all["saved_queries"] == SAVED_QUERIES
     assert explain_all["jobs"] == jobs
 
-    explains = by_event["explain"]
+    explains = by_event.get("explain", [])
     counts = Counter(e["saved_query"] for e in explains)
     assert len(counts) == SAVED_QUERIES, sorted(counts)
     assert set(counts.values()) == {1}, {name: n for name, n in counts.items() if n > 1}
     workers = {e["pid"] for e in explains}
     if jobs > 1:
-        # Every saved query in a worker the hook forked; no more workers than jobs.
+        # One pool of `jobs` workers, which the hook forked, explained every saved query.
+        assert only("pool")["max_workers"] == jobs
         assert hook not in workers
         assert {e["ppid"] for e in explains} == {hook}
         assert len(workers) <= jobs
     else:
+        assert "pool" not in by_event
         assert workers == {hook}
 
 

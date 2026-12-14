@@ -62,8 +62,11 @@ the project after editing that file, as pre-commit runs it (a fresh process).
 | Hook rerun, nothing to change | 4.4 s | 10.1 s |
 | Hook with no relevant file | 0.12 s | 0.13 s |
 
-`DBT_S_LAYER_JOBS=1` (one process): `generate` 7.2 s. tests/test_hook_scale.py automates
-the Fusion budget check (2 passed with both engines set).
+`DBT_S_LAYER_JOBS=1` (one process): `generate` 7.2 s. tests/test_hook_scale.py automated
+the Fusion budget check (2 passed with both engines set). Since 2026-12-14 (PR #45) it checks
+the work behind these timings instead of the time, which varied with the machine's load: one
+`dbt parse`, started before metricflow loads; one engine set-up; each saved query explained once,
+in a pool of one worker per CPU (up to 8). No automated check times the hook now.
 
 ## Success criteria
 
