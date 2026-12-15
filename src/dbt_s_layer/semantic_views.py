@@ -367,6 +367,14 @@ def view_aggregate(view: str, metric: MetricSpec, expr: str, adapter: str) -> st
             reason = unsupported_percentile(adapter, metric.percentile)
     if reason is not None:
         raise SemanticViewError(f"sem__{view}: metric {metric.name!r}: {reason}.")
+    percentile = metric.percentile
+    if adapter == "duckdb" and percentile is not None and not percentile.approximate:
+        # DuckDB's semantic_views 0.22 reads ORDER and BY in `WITHIN GROUP (ORDER BY ...)`
+        # as the view's dimensions when it has ones so named (an `order` entity is common),
+        # and the metric does not bind. QUANTILE_DISC/QUANTILE_CONT(expr, value) is the
+        # function DuckDB itself rewrites PERCENTILE_DISC/PERCENTILE_CONT to.
+        function = "QUANTILE_DISC" if percentile.discrete else "QUANTILE_CONT"
+        return f"{function}({expr}, {percentile.value:.7g})"
     return aggregate_sql(metric, expr, APPROXIMATE_PERCENTILE[adapter])
 
 

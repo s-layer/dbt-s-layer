@@ -36,7 +36,14 @@ import pytest
 from dbt_s_layer.duckdb_views import render_duckdb
 from dbt_s_layer.exports import render_exports
 from dbt_s_layer.project import load_project
-from dbt_s_layer.semantic_views import build_semantic_views
+from dbt_s_layer.semantic_views import (
+    DimensionSpec,
+    MetricSpec,
+    PercentileSpec,
+    SemanticViewSpec,
+    TableSpec,
+    build_semantic_views,
+)
 from tests.conftest import ARTIFACTS, DUCKDB_SETS
 
 if TYPE_CHECKING:
@@ -341,3 +348,57 @@ def test_exports_agree_with_the_semantic_views(
                         ]
                 expected = _rows([(*key, *values) for key, values in sums.items()])
         assert actual == expected, export.file_name
+
+
+@pytest.mark.parametrize(
+    ("discrete", "function"), [(True, "QUANTILE_DISC"), (False, "QUANTILE_CONT")]
+)
+def test_exact_percentiles_beside_keyword_named_dimensions(
+    connection: Any, discrete: bool, function: str
+) -> None:
+    """
+    An exact percentile answers in a view with dimensions named `order` and `by`.
+
+    semantic_views 0.22 reads `ORDER` and `BY` in a metric's `WITHIN GROUP (ORDER BY ...)`
+    as those dimensions, so the metric did not bind; an `order` entity is common.
+    """
+    con = connection
+    con.execute(
+        "CREATE OR REPLACE TABLE _pct_orders AS SELECT i AS order_id, i % 2 AS store_id, "
+        "(i * 37) % 101 + 0.5 AS amount FROM range(1, 21) AS r(i)"
+    )
+    view = SemanticViewSpec(
+        name="orders",
+        tables=(
+            TableSpec(
+                alias="orders", semantic_model="orders", ref="_pct_orders", primary_key="order_id"
+            ),
+        ),
+        dimensions=(
+            DimensionSpec(table="orders", name="order", expr="order_id", entity=True),
+            DimensionSpec(table="orders", name="by", expr="store_id"),
+        ),
+        metrics=(
+            MetricSpec(
+                table="orders",
+                name="amount_p90",
+                agg="percentile",
+                expr="amount",
+                percentile=PercentileSpec(0.9, discrete=discrete, approximate=False),
+            ),
+        ),
+    )
+    sql = _sql(render_duckdb(view).body, {}, tags=False)
+    con.execute(f"CREATE OR REPLACE SEMANTIC VIEW _pct_v AS {sql}")
+    try:
+        actual = sorted(_query(con, "_pct_v", ["by"], ["amount_p90"]))
+        expected = sorted(
+            con.execute(
+                f"SELECT store_id, {function}(amount, 0.9) FROM _pct_orders GROUP BY store_id"
+            ).fetchall()
+        )
+        assert actual == expected
+        assert actual[0][1] != actual[1][1]
+    finally:
+        con.execute("DROP SEMANTIC VIEW IF EXISTS _pct_v")
+        con.execute("DROP TABLE _pct_orders")
