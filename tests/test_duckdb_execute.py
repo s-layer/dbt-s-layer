@@ -359,8 +359,10 @@ def test_exact_percentiles_beside_keyword_named_dimensions(
     """
     An exact percentile answers in a view with dimensions named `order` and `by`.
 
-    semantic_views 0.22 reads `ORDER` and `BY` in a metric's `WITHIN GROUP (ORDER BY ...)`
-    as those dimensions, so the metric did not bind; an `order` entity is common.
+    The generator writes `PERCENTILE_DISC/CONT(p) WITHIN GROUP (ORDER BY ...)`.
+    semantic_views 0.22.0 and 0.22.1 read `ORDER` and `BY` there as those dimensions, so
+    the metric did not bind (fixed in duckdb-semantic-views #409); an `order` entity is
+    common. The oracle is DuckDB's own `QUANTILE_*` over the table.
     """
     con = connection
     con.execute(

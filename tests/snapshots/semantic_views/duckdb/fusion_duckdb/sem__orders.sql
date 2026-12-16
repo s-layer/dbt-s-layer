@@ -36,7 +36,7 @@ METRICS (
   orders.order_count AS COUNT(DISTINCT orders.order_id) COMMENT = 'Distinct orders.',
   orders.paid_revenue AS SUM(CASE WHEN orders.status = 'paid' THEN orders.amount ELSE 0 END),
   orders.revenue AS SUM(orders.amount) WITH SYNONYMS = ('sales', 'turnover'){% if s_layer_tags %} WITH TAG (S_LAYER_KIND = 'currency', S_LAYER_LABEL = 'Revenue', S_LAYER_SPEC = '{"display":{"decimals":[0,0],"grouping":true,"negative":"minus"},"value":{"currency":"USD"}}'){% endif %},
-  orders.revenue_p90 AS QUANTILE_DISC(orders.amount, 0.9),
+  orders.revenue_p90 AS PERCENTILE_DISC(0.9) WITHIN GROUP (ORDER BY orders.amount),
   average_order_value AS revenue / NULLIF(order_count, 0){% if s_layer_tags %} WITH TAG (S_LAYER_KIND = 'currency', S_LAYER_SPEC = '{"display":{"grouping":true,"negative":"minus"},"value":{"currency":"USD"}}'){% endif %},
   revenue_doubled AS revenue * 2
 )

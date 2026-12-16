@@ -441,11 +441,11 @@ def test_aggregations(agg: str, expected: str) -> None:
     [
         (
             PercentileSpec(0.9, discrete=False, approximate=False),
-            "QUANTILE_CONT(orders.amount, 0.9)",
+            "PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY orders.amount)",
         ),
         (
             PercentileSpec(0.9, discrete=True, approximate=False),
-            "QUANTILE_DISC(orders.amount, 0.9)",
+            "PERCENTILE_DISC(0.9) WITHIN GROUP (ORDER BY orders.amount)",
         ),
         (
             PercentileSpec(0.8999999761581421, discrete=False, approximate=True),
@@ -634,7 +634,9 @@ def test_duckdb_fixture_metrics(set_name: str, make_project: MakeProject) -> Non
         "orders.order_count AS COUNT(DISTINCT orders.order_id) COMMENT = 'Distinct orders.',"
         in lines
     )
-    assert "orders.revenue_p90 AS QUANTILE_DISC(orders.amount, 0.9)," in lines
+    assert (
+        "orders.revenue_p90 AS PERCENTILE_DISC(0.9) WITHIN GROUP (ORDER BY orders.amount)," in lines
+    )
     assert (
         "orders.latest_revenue NON ADDITIVE BY (orders.ordered_at ASC) AS SUM(orders.amount),"
         in lines

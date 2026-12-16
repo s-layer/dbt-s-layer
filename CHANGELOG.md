@@ -6,15 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-
-- DuckDB semantic views write exact percentiles as `QUANTILE_DISC(expr, p)` and
-  `QUANTILE_CONT(expr, p)` instead of `PERCENTILE_DISC(p) WITHIN GROUP (ORDER BY expr)`.
-  The `semantic_views` extension 0.22 (the build DuckDB 2.0.1 installs) reads `ORDER` and
-  `BY` in that clause as the view's dimensions when it has ones so named, such as an
-  `order` entity, so the view failed to create. DuckDB computes both forms with the same
-  function, so the numbers do not change; `sem__*.sql` files with an exact percentile
-  change on the next `generate`.
+_No unreleased changes yet._
 
 ## [1.1.0] - 2026-12-11
 
