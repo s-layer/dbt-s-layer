@@ -9,7 +9,7 @@ dimensions together (which joins every table, so an unqualified column shared by
 two tables fails), then each public metric with and without them. A column the
 generator qualifies wrongly passes CREATE and fails only here (07-RESEARCH §4).
 
-The extension that loads depends on the installed duckdb: 0.19 on 2.0.0, 0.21 on
+The extension that loads depends on the installed duckdb: 0.19 on 2.0.0, 0.22 on
 2.0.1, 0.14 on 1.5.6, 0.11 on 1.5.4 (the DuckDB inside dbt Fusion). CI runs this file on each,
 with DBT_S_LAYER_DUCKDB_VERSION naming the duckdb it expects to have installed.
 Without network access the extension cannot be installed and the tests skip,
@@ -36,7 +36,14 @@ import pytest
 from dbt_s_layer.duckdb_views import render_duckdb
 from dbt_s_layer.exports import render_exports
 from dbt_s_layer.project import load_project
-from dbt_s_layer.semantic_views import build_semantic_views
+from dbt_s_layer.semantic_views import (
+    DimensionSpec,
+    MetricSpec,
+    PercentileSpec,
+    SemanticViewSpec,
+    TableSpec,
+    build_semantic_views,
+)
 from tests.conftest import ARTIFACTS, DUCKDB_SETS
 
 if TYPE_CHECKING:
@@ -206,6 +213,49 @@ def test_every_member_of_every_view_answers(
             assert _query(con, name, [], [metric]), (view.name, metric)
             if dimensions:
                 assert _query(con, name, dimensions, [metric]), (view.name, metric)
+
+
+@pytest.mark.parametrize("member", ["order", "by", "within"])
+@pytest.mark.parametrize("discrete", [False, True], ids=["cont", "disc"])
+def test_a_percentile_beside_a_member_named_like_a_keyword(
+    member: str, discrete: bool, connection: Any
+) -> None:
+    """
+    An exact percentile works beside a member named like a keyword in its SQL.
+
+    semantic_views 0.22 replaces a member's name wherever it appears in a metric's
+    expression, SQL keywords included, so `ORDER BY` in an exact percentile broke
+    beside a dimension named `order` (an entity in most dbt projects).
+    """
+    con = connection
+    con.execute(
+        "CREATE OR REPLACE TABLE kw_orders AS SELECT range AS order_id, range % 2 AS g, "
+        "(range * range % 7)::DECIMAL(9, 2) AS amount FROM range(10)"
+    )
+    table = TableSpec(alias="orders", semantic_model="orders", ref="{{ ref('orders') }}")
+    percentile = PercentileSpec(0.7, discrete=discrete, approximate=False)
+    view = SemanticViewSpec(
+        name="orders",
+        tables=(table,),
+        dimensions=(
+            DimensionSpec(table="orders", name=member, expr="order_id"),
+            DimensionSpec(table="orders", name="g", expr="g"),
+        ),
+        metrics=(
+            MetricSpec(
+                table="orders", name="p70", agg="percentile", expr="amount", percentile=percentile
+            ),
+        ),
+    )
+    sql = _sql(render_duckdb(view).body, {("orders", None): "kw_orders"}, tags=False)
+    con.execute(f"CREATE OR REPLACE SEMANTIC VIEW sem__kw AS {sql}")
+    function = "PERCENTILE_DISC" if discrete else "PERCENTILE_CONT"
+    expected = con.execute(
+        f"SELECT g, {function}(0.7) WITHIN GROUP (ORDER BY amount) FROM kw_orders "
+        "GROUP BY g ORDER BY g"
+    ).fetchall()
+    assert len({value for _, value in expected}) == 2
+    assert sorted(_query(con, "sem__kw", ["g"], ["p70"])) == expected
 
 
 def _create_views(

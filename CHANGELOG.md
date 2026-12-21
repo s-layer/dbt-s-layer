@@ -6,7 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-_No unreleased changes yet._
+### Fixed
+
+- DuckDB semantic views write exact percentile metrics as `QUANTILE_CONT(expr, p)` and
+  `QUANTILE_DISC(expr, p)` instead of `PERCENTILE_CONT(p) WITHIN GROUP (ORDER BY expr)`.
+  semantic_views 0.22 (the extension DuckDB 2.0.1 installs) replaces member names inside
+  metric expressions, SQL keywords included, so a view with a dimension named `order`, `by`
+  or `within` failed to create. The results are the same; `sem__*.sql` files with an exact
+  percentile change on the next `generate`.
 
 ## [1.1.0] - 2026-12-11
 

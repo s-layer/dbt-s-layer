@@ -330,6 +330,12 @@ APPROXIMATE_PERCENTILE = {
 }
 
 
+def percentile_value(percentile: PercentileSpec) -> str:
+    """The percentile's value as a SQL literal."""
+    # Seven significant digits: Fusion stores `0.9` as the float32 0.8999999761581421.
+    return f"{percentile.value:.7g}"
+
+
 def aggregate_sql(metric: MetricSpec, expr: str, approximate_function: str) -> str:
     """
     Return the SQL that aggregates `expr` the way `metric` does.
@@ -343,8 +349,7 @@ def aggregate_sql(metric: MetricSpec, expr: str, approximate_function: str) -> s
     percentile = metric.percentile
     if percentile is None:
         raise ValueError(f"percentile metric {metric.name!r} has no percentile value")
-    # Seven significant digits: Fusion stores `0.9` as the float32 0.8999999761581421.
-    value = f"{percentile.value:.7g}"
+    value = percentile_value(percentile)
     if percentile.approximate:
         return f"{approximate_function}({expr}, {value})"
     function = "PERCENTILE_DISC" if percentile.discrete else "PERCENTILE_CONT"
@@ -367,6 +372,13 @@ def view_aggregate(view: str, metric: MetricSpec, expr: str, adapter: str) -> st
             reason = unsupported_percentile(adapter, metric.percentile)
     if reason is not None:
         raise SemanticViewError(f"sem__{view}: metric {metric.name!r}: {reason}.")
+    percentile = metric.percentile
+    if adapter == "duckdb" and percentile is not None and not percentile.approximate:
+        # DuckDB's own spelling of PERCENTILE_* WITHIN GROUP (ORDER BY expr). It has no
+        # keywords: semantic_views 0.22 replaces member names inside metric expressions,
+        # keywords too, so `ORDER BY` broke beside a dimension named `order`.
+        function = "QUANTILE_DISC" if percentile.discrete else "QUANTILE_CONT"
+        return f"{function}({expr}, {percentile_value(percentile)})"
     return aggregate_sql(metric, expr, APPROXIMATE_PERCENTILE[adapter])
 
 
