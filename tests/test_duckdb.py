@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import jinja2
 import pytest
@@ -91,12 +92,12 @@ def _view(
     )
 
 
-def _joined(**kwargs: object) -> SemanticViewSpec:
+def _joined(**kwargs: Any) -> SemanticViewSpec:
     """Orders joined to customers, so every column needs its table."""
     return _view(
         tables=(ORDERS, CUSTOMERS),
         relationships=(ORDERS_TO_CUSTOMERS,),
-        **kwargs,  # pyright: ignore[reportArgumentType]
+        **kwargs,
     )
 
 
@@ -430,7 +431,7 @@ def test_a_column_that_is_not_a_plain_name_is_quoted() -> None:
     ],
 )
 def test_aggregations(agg: str, expected: str) -> None:
-    metric = replace(REVENUE, agg=agg)  # pyright: ignore[reportArgumentType]
+    metric = replace(REVENUE, agg=agg)
     assert _line(_body(_view(metrics=(metric,))), "orders.revenue AS") == (
         f"orders.revenue AS {expected}"
     )

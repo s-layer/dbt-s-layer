@@ -62,26 +62,39 @@ saved_queries:
 ## Render-only explain probe
 
 ```python
-from metricflow_semantics.model.dbt_manifest_parser import parse_manifest_from_dbt_generated_manifest
+from metricflow_semantics.model.dbt_manifest_parser import (
+    parse_manifest_from_dbt_generated_manifest,
+)
 from metricflow_semantics.model.semantic_manifest_lookup import SemanticManifestLookup
 from metricflow.engine.metricflow_engine import MetricFlowEngine, MetricFlowQueryRequest
 from metricflow.protocols.sql_client import SqlEngine
 from metricflow.sql.render.snowflake import SnowflakeSqlPlanRenderer
 
+
 class RenderOnly:
     sql_engine_type = SqlEngine.SNOWFLAKE
     sql_plan_renderer = SnowflakeSqlPlanRenderer()
-    def query(self, *a, **k): raise RuntimeError("render only")
+
+    def query(self, *a, **k):
+        raise RuntimeError("render only")
+
     execute = dry_run = query
-    def close(self): pass
+
+    def close(self):
+        pass
+
 
 raw = json.load(open("target/semantic_manifest.json"))
 for sm in raw["semantic_models"]:
     nr = sm["node_relation"]
-    nr["relation_name"] = f'{nr["database"]}.{nr["schema_name"]}.__REF__{nr["alias"]}'
+    nr["relation_name"] = f"{nr['database']}.{nr['schema_name']}.__REF__{nr['alias']}"
 manifest = parse_manifest_from_dbt_generated_manifest(json.dumps(raw))
 engine = MetricFlowEngine(SemanticManifestLookup(manifest), RenderOnly())
-print(engine.explain(MetricFlowQueryRequest.create(saved_query_name="revenue_by_day")).sql_statement.sql)
+print(
+    engine.explain(
+        MetricFlowQueryRequest.create(saved_query_name="revenue_by_day")
+    ).sql_statement.sql
+)
 ```
 
 Output (Fusion manifest):

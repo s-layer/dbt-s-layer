@@ -29,7 +29,7 @@ def _print_version(value: bool) -> None:
 
 
 @app.callback()
-def _main(  # pyright: ignore[reportUnusedFunction]
+def _main(
     _version: Annotated[
         bool,
         typer.Option(

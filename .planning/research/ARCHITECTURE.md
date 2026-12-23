@@ -180,7 +180,9 @@ Confidence: **LOW** — referenced by repo name only; exact config surface and o
 def parse_project(project_dir: Path) -> Path:
     result = subprocess.run(
         ["dbtf", "parse", "--project-dir", str(project_dir)],
-        check=True, capture_output=True, text=True,
+        check=True,
+        capture_output=True,
+        text=True,
     )
     manifest_path = project_dir / "target" / "semantic_manifest.json"
     if not manifest_path.exists():
@@ -207,10 +209,10 @@ for sm in manifest.semantic_models:
     sm.node_relation.relation_name = to_sentinel(node)  # e.g. "__REF__.stg_orders"
 
 # Post-render (RefRewriter)
-sql = re.sub(r"\b__REF__\.(\w+)\b",           r"{{ ref('\1') }}",          sql)
+sql = re.sub(r"\b__REF__\.(\w+)\b", r"{{ ref('\1') }}", sql)
 sql = re.sub(r"\b__SOURCE__\.(\w+)\.(\w+)\b", r"{{ source('\1', '\2') }}", sql)
-sql = re.sub(r"\b__XREF__\.(\w+)\.(\w+)\b",   r"{{ ref('\1', '\2') }}",    sql)
-sql = re.sub(r"\b__REFV__\.(\w+)\.v(\d+)\b",  r"{{ ref('\1', v=\2) }}",    sql)
+sql = re.sub(r"\b__XREF__\.(\w+)\.(\w+)\b", r"{{ ref('\1', '\2') }}", sql)
+sql = re.sub(r"\b__REFV__\.(\w+)\.v(\d+)\b", r"{{ ref('\1', v=\2) }}", sql)
 ```
 
 ### Pattern 4: Adapter dispatch for DDL

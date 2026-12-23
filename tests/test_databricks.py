@@ -105,7 +105,7 @@ def _load(body: str) -> Any:
     """The definition Databricks receives: Jinja rendered as dbt would, then YAML."""
     environment = jinja2.Environment(autoescape=False)
     text = environment.from_string(body).render(config=_no_config, ref=_ref)
-    return YAML(typ="safe", pure=True).load(StringIO(text))  # pyright: ignore[reportUnknownMemberType]
+    return YAML(typ="safe", pure=True).load(StringIO(text))
 
 
 # --- the definition ------------------------------------------------------------
@@ -486,7 +486,7 @@ def test_yaml_string_escapes_what_yaml_would_reject_or_fold(char: str) -> None:
     text = f"a{char}b"
     quoted = yaml_string(text)
     assert char not in quoted
-    assert YAML(typ="safe", pure=True).load(StringIO(quoted)) == text  # pyright: ignore[reportUnknownMemberType]
+    assert YAML(typ="safe", pure=True).load(StringIO(quoted)) == text
 
 
 def test_a_column_with_a_dollar_is_quoted() -> None:

@@ -30,7 +30,8 @@ _NODE_PREFIXES = frozenset(RELATION_NODE_TYPES)
 class RefTarget(BaseModel):
     """The dbt node (model, seed or snapshot) a semantic model reads."""
 
-    model_config = ConfigDict(frozen=True)
+    # strict for the type checker only, so a wrong constructor argument is caught
+    model_config = ConfigDict(frozen=True, strict=TYPE_CHECKING)
 
     node_id: str
     package: str

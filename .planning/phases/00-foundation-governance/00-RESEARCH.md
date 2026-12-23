@@ -225,6 +225,7 @@ app = typer.Typer(
 def doctor() -> None:
     """Report environment diagnostics (Fusion binary, metricflow version)."""
     from dbt_s_layer._doctor import run_doctor
+
     raise typer.Exit(code=run_doctor())
 
 
@@ -287,6 +288,7 @@ def run_doctor() -> int:
 Run: uv run python spike/verify_stack.py
 Commits a snapshot of what Phase 0 found so later phases can trust pins.
 """
+
 from __future__ import annotations
 
 import importlib.metadata as meta
@@ -304,14 +306,17 @@ def probe() -> None:
     from dbt_semantic_interfaces.implementations.semantic_manifest import (
         PydanticSemanticManifest,
     )
+
     print(f"PydanticSemanticManifest import OK → {PydanticSemanticManifest!r}")
 
     from metricflow_semantics.sql.sql_table import SqlTable
+
     print(f"SqlTable import OK → {SqlTable!r}")
     print(f"SqlTable.from_string OK → {SqlTable.from_string!r}")
 
     # Pydantic v1 shim check
     import pydantic
+
     print(f"pydantic.VERSION = {pydantic.VERSION}")
     # PydanticSemanticManifest may be declared with pydantic-v1 semantics even when
     # pydantic v2 is installed — model_fields vs __fields__ tells us which.

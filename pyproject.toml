@@ -53,21 +53,40 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "basedpyright>=1.38.0",
+    # Checks export-ossie documents against the Ossie schema (tests/test_ossie.py).
     # Runs the generated DuckDB semantic views (tests/test_duckdb_execute.py).
     "duckdb>=1.5.4",
-    # Checks export-ossie documents against the Ossie schema (tests/test_ossie.py).
     "jsonschema>=4.23",
-    "pytest>=8.0.0",
     "pytest-cov>=6.0.0",
+    "pytest>=8.0.0",
     "ruff>=0.15.1",
+    "ty>=1.5.0",
 ]
 
-[tool.pyright]
-pythonVersion = "3.11"
-typeCheckingMode = "strict"
+[tool.ty.environment]
+# The oldest Python this project supports, so newer APIs don't type-check clean.
+python-version = "3.11"
+
+[tool.ty.src]
 include = ["src", "tests", "scripts"]
-reportPrivateUsage = false
+
+[tool.ty.terminal]
+# Warnings fail the run too, so there is no quiet list to miss.
+error-on-warning = true
+
+# ty's default rules, plus these. All but unused-ignore-comment are off by default.
+[tool.ty.rules]
+missing-override-decorator = "error"
+missing-type-argument = "error"
+non-exhaustive-match = "error"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+possibly-unresolved-reference = "error"
+redundant-condition-strict = "error"
+dynamic-function-decorator-return = "error"
+unsound-yield = "error"
+unsupported-dynamic-base = "error"
+unused-ignore-comment = "error"
 
 [tool.ruff]
 target-version = "py311"
@@ -75,8 +94,9 @@ line-length = 100
 src = ["src"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "SIM", "TCH", "D"]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "TCH", "D", "ANN"]
 ignore = [
+    "ANN401",  # allow an explicit Any
     "D1",    # don't require docstrings everywhere
     "D202",  # allow blank line after docstring
     "D203",  # conflicts with D211

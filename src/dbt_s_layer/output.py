@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from ruamel.yaml import YAML
+from typing_extensions import override
 
 from dbt_s_layer._project_yaml import read_dbt_project
 from dbt_s_layer.errors import ModelClashError, OutputConflictError
@@ -50,15 +51,19 @@ class RenderedOutput(Mapping[str, str]):
         self._files = dict(sorted(files.items()))
         self.warnings: tuple[str, ...] = tuple(warnings)
 
+    @override
     def __getitem__(self, name: str) -> str:
         return self._files[name]
 
+    @override
     def __iter__(self) -> Iterator[str]:
         return iter(self._files)
 
+    @override
     def __len__(self) -> int:
         return len(self._files)
 
+    @override
     def __repr__(self) -> str:
         return f"RenderedOutput({self._files!r}, warnings={self.warnings!r})"
 
@@ -127,7 +132,7 @@ def _schema_file(
     yaml.width = 4096  # never fold a description
     yaml.allow_unicode = True
     stream = io.StringIO()
-    yaml.dump({"version": 2, "models": entries}, stream)  # pyright: ignore[reportUnknownMemberType]
+    yaml.dump({"version": 2, "models": entries}, stream)
     return f"{_YAML_MARK}. {_DO_NOT_EDIT}\n{stream.getvalue()}"
 
 

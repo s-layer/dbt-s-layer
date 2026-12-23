@@ -67,7 +67,7 @@ def test_plan_renderers_expose_the_column_hooks_quoting_overrides() -> None:
     from metricflow.sql.render.expr_renderer import DefaultSqlExpressionRenderer
     from metricflow.sql.render.sql_plan_renderer import DefaultSqlPlanRenderer
 
-    select = inspect.signature(DefaultSqlPlanRenderer._render_select_columns_section)  # pyright: ignore[reportPrivateUsage]
+    select = inspect.signature(DefaultSqlPlanRenderer._render_select_columns_section)
     assert list(select.parameters) == ["self", "select_columns", "num_parents", "distinct"]
     for name in (
         "visit_column_reference_expr",

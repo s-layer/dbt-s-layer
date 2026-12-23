@@ -145,7 +145,7 @@ def test_saved_query_description_round_trips(description: str, make_project: Mak
 
     _semantic(project_dir, describe)
     text = render_output(load_project(project_dir))[SCHEMA_FILE]
-    data: Any = YAML(typ="safe", pure=True).load(text)  # pyright: ignore[reportUnknownMemberType]
+    data: Any = YAML(typ="safe", pure=True).load(text)
     descriptions = {m["name"]: m["description"] for m in data["models"]}
     assert descriptions["exp__revenue_by_day__exp_revenue_by_day"] == description
     assert descriptions["exp__revenue_by_day__exp_revenue_by_day_view"] == description
@@ -673,7 +673,7 @@ def test_semantic_model_description_in_the_schema_file(make_project: MakeProject
 
     _semantic(project_dir, describe)
     text = render_output(load_project(project_dir))[SCHEMA_FILE]
-    data: Any = YAML(typ="safe", pure=True).load(text)  # pyright: ignore[reportUnknownMemberType]
+    data: Any = YAML(typ="safe", pure=True).load(text)
     descriptions = {m["name"]: m["description"] for m in data["models"]}
     assert descriptions["sem__orders"] == "One row per order: 'paid' # or not"
 
