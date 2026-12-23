@@ -197,7 +197,7 @@ def _materialized(
             f"export {export.name!r} of saved query {dbt_sq.name!r} sets export_as "
             f"{export_as!r}; dbt-s-layer generates 'table' and 'view' exports."
         )
-    kind: Literal["table", "view"] = "table" if export_as == "table" else "view"
+    kind: Materialization = "table" if export_as == "table" else "view"
     schema = own("schema") or dbt_sq.config.schema_name
     return kind, schema if isinstance(schema, str) else None
 
