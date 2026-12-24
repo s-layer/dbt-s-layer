@@ -36,7 +36,7 @@ dependencies = [
     # Reads dbt_project.yml and semantic YAML (Phase 1); writes generated YAML (Phase 3).
     "ruamel-yaml>=0.18",
     "s-layer-semantic-formats>=0.3,<0.4",
-    # typing.override arrived in 3.12; output.py imports it from here on 3.11.
+    # Imported for typing_extensions.override on every Python version (typing.override is 3.12+).
     "typing-extensions>=4.4",
 ]
 
