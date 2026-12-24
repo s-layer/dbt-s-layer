@@ -22,7 +22,7 @@ def read_yaml(path: Path) -> object:
     except (OSError, UnicodeDecodeError) as exc:
         raise YamlReadError(str(exc)) from exc
     try:
-        data: object = YAML(typ="safe", pure=True).load(text)  # pyright: ignore[reportUnknownMemberType]
+        data: object = YAML(typ="safe", pure=True).load(text)
     except YAMLError as exc:
         raise YamlReadError(str(exc).splitlines()[0] if str(exc) else type(exc).__name__) from exc
     return data

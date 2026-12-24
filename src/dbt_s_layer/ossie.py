@@ -27,7 +27,7 @@ from dbt_s_layer.semantic_views import (
     MetricRef,
     MetricSpec,
     SemanticViewSpec,
-    _Builder,  # pyright: ignore[reportPrivateUsage]
+    _Builder,
     aggregate_sql,
     is_bare_identifier,
     scan_sql,
@@ -293,7 +293,7 @@ def dump_yaml(document: Node) -> str:
     yaml.default_flow_style = False
     yaml.width = 4096
     stream = StringIO()
-    yaml.dump(document, stream)  # pyright: ignore[reportUnknownMemberType]
+    yaml.dump(document, stream)
     return stream.getvalue()
 
 

@@ -80,7 +80,7 @@ def _render(body: str) -> tuple[dict[str, Any], Any]:
         return f"`main`.`marts`.`{args[-1]}`"
 
     text = jinja2.Environment(autoescape=False).from_string(body).render(config=config, ref=ref)
-    return captured, YAML(typ="safe", pure=True).load(StringIO(text))  # pyright: ignore[reportUnknownMemberType]
+    return captured, YAML(typ="safe", pure=True).load(StringIO(text))
 
 
 def _hooks(body: str) -> list[str]:

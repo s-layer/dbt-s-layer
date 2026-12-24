@@ -82,7 +82,7 @@ def _view(**changes: object) -> SemanticViewSpec:
     view = SemanticViewSpec(
         name="orders", tables=(ORDERS,), dimensions=(ORDERED_AT, STATUS), metrics=(REVENUE,)
     )
-    return replace(view, **changes)  # pyright: ignore[reportArgumentType]
+    return replace(view, **changes)
 
 
 def _document(view: SemanticViewSpec, dialect: str = "ANSI_SQL") -> tuple[Node, tuple[str, ...]]:
@@ -254,7 +254,7 @@ def test_snowflake_double_quoted_names_are_qualified() -> None:
     ],
 )
 def test_aggregations(agg: str, sql: str) -> None:
-    document, _ = _document(_view(metrics=(replace(REVENUE, agg=agg),)))  # pyright: ignore[reportArgumentType]
+    document, _ = _document(_view(metrics=(replace(REVENUE, agg=agg),)))
     assert _sql(_metrics(document)["revenue"]) == sql
 
 
@@ -441,7 +441,7 @@ def test_fixture_documents_are_valid_ossie(
     result = render_ossie(load_project(make_project(set_name)), adapter=adapter)
     assert result.documents
     for document in result.documents:
-        loaded = cast("Node", YAML(typ="safe", pure=True).load(document.text))  # pyright: ignore[reportUnknownMemberType]
+        loaded = cast("Node", YAML(typ="safe", pure=True).load(document.text))
         jsonschema.validate(loaded, SCHEMA)
         assert loaded["dialects"] == [dialect_for(adapter)]
         header, body = document.text.split("\n", 1)

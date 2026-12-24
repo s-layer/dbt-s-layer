@@ -186,7 +186,7 @@ def test_manifest_column_dimension_name(dimension: object, expected: str | None)
 def test_project_is_frozen(make_project: MakeProject) -> None:
     project = load_project(make_project("core_new"))
     with pytest.raises(FrozenInstanceError):
-        project.producer = "other"  # pyright: ignore[reportAttributeAccessIssue]
+        project.producer = "other"  # ty: ignore[invalid-assignment] -- the write is the test
 
 
 def test_load_project_reads_the_configured_target_path(make_project: MakeProject) -> None:

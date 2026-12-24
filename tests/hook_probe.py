@@ -24,7 +24,9 @@ import sys
 from importlib.abc import Loader, MetaPathFinder
 from importlib.machinery import PathFinder
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
+
+from typing_extensions import override
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -72,17 +74,19 @@ def _patch_exports() -> None:
 
     engine.__init__ = recorded_init
     engine.explain = recorded_explain
-    exports._explain_all = recorded_explain_all
-    exports.ProcessPoolExecutor = RecordedPool
+    exports._explain_all = cast("Any", recorded_explain_all)
+    exports.ProcessPoolExecutor = cast("Any", RecordedPool)
 
 
 class _PatchAfterExec(Loader):
     def __init__(self, inner: Loader) -> None:
         self._inner = inner
 
+    @override
     def create_module(self, spec: ModuleSpec) -> ModuleType | None:
         return self._inner.create_module(spec)
 
+    @override
     def exec_module(self, module: ModuleType) -> None:
         self._inner.exec_module(module)
         _patch_exports()
@@ -91,6 +95,7 @@ class _PatchAfterExec(Loader):
 class _ExportsFinder(MetaPathFinder):
     """Patch dbt_s_layer.exports when the hook imports it, not before (it loads metricflow)."""
 
+    @override
     def find_spec(
         self, fullname: str, path: Sequence[str] | None, target: ModuleType | None = None
     ) -> ModuleSpec | None:
@@ -118,7 +123,7 @@ def main() -> None:
         _record("parse", metricflow="metricflow" in sys.modules)
         return parse
 
-    _hook._start_parse = recorded_start_parse
+    _hook._start_parse = cast("Any", recorded_start_parse)
 
     from dbt_s_layer.cli import app
 

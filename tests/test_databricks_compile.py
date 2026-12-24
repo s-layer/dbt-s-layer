@@ -85,6 +85,6 @@ def test_generated_metric_views_compile(kind: str, project: str, tmp_path: Path)
         text = compiled.read_text()
         assert "{{" not in text
         assert "ref(" not in text
-        definition = YAML(typ="safe", pure=True).load(StringIO(text))  # pyright: ignore[reportUnknownMemberType]
+        definition = YAML(typ="safe", pure=True).load(StringIO(text))
         assert definition["version"] == 1.1
         assert definition["source"].count(".") == 2

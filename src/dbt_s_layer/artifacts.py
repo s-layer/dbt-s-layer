@@ -161,7 +161,10 @@ def read_semantic_manifest(path: Path, *, project_dir: Path) -> PydanticSemantic
 
 
 class _ManifestModel(BaseModel):
-    model_config = ConfigDict(extra="ignore", frozen=True, populate_by_name=True)
+    # strict for the type checker only, so a wrong constructor argument is caught
+    model_config = ConfigDict(
+        extra="ignore", frozen=True, populate_by_name=True, strict=TYPE_CHECKING
+    )
 
 
 class ManifestMetadata(_ManifestModel):

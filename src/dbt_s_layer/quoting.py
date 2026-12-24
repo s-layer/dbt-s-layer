@@ -185,7 +185,7 @@ def quoting_renderer(
     dialect = DIALECTS[adapter]
     base_expr: type[DefaultSqlExpressionRenderer] = type(base.EXPR_RENDERER)
 
-    class _Expr(base_expr):
+    class _Expr(base_expr):  # ty: ignore[unsupported-base] -- the base is chosen at run time
         def visit_column_reference_expr(
             self, node: SqlColumnReferenceExpression
         ) -> SqlExpressionRenderResult:
@@ -215,7 +215,7 @@ def quoting_renderer(
                 return dataclasses.replace(result, sql=dialect.quote(result.sql))
             return result
 
-    class _Plan(base):
+    class _Plan(base):  # ty: ignore[unsupported-base] -- the base is chosen at run time
         EXPR_RENDERER = _Expr()
 
         def _render_select_columns_section(
