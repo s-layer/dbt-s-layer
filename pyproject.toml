@@ -32,7 +32,7 @@ dependencies = [
     # dbt-semantic-interfaces) and no longer depends on the
     # `dbt-semantic-interfaces` distribution. Neither bundled namespace is a
     # separate PyPI dist, so this single pin fixes all three.
-    "metricflow==0.213.0",
+    "metricflow==0.214.0",
     # Reads dbt_project.yml and semantic YAML (Phase 1); writes generated YAML (Phase 3).
     "ruamel-yaml>=0.18",
     "s-layer-semantic-formats>=0.3,<0.4",
